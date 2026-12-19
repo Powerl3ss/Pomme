@@ -1,0 +1,28 @@
+<Project Sdk="Dalamud.NET.Sdk/15.0.0">
+  <PropertyGroup>
+    <Version>0.1.0</Version>
+    <AssemblyName>Pomme</AssemblyName>
+    <Author>Powerl3ss</Author>
+    <Name>Pomme</Name>
+    <Punchline>Le titre écouté dans Apple Music, avec sa pochette, dans un HUD déplaçable.</Punchline>
+    <Description>/pomme affiche ou masque le HUD, /pomme config ouvre les réglages. Titre, artiste, album, pochette et progression du morceau en cours dans Apple Music pour Windows, avec précédent, pause et suivant.</Description>
+    <RepoUrl>https://github.com/Powerl3ss/Pomme</RepoUrl>
+    <Tags>music;musique;apple music;now playing;hud</Tags>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IconUrl>https://raw.githubusercontent.com/Powerl3ss/Pomme/main/Pomme/images/icon.png</IconUrl>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Lecture des sessions multimédias de Windows (licence MIT). -->
+    <PackageReference Include="NPSMLib" Version="0.9.14" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="images\icon.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <Visible>false</Visible>
+    </Content>
+  </ItemGroup>
+</Project>

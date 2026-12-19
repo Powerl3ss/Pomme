@@ -1,0 +1,121 @@
+name: Test, compilation et publication
+
+# Compile le plugin à chaque push, comme DailyToDo et BetterChat.
+# Si la <Version> du .csproj n'a pas encore de release, une release vX.Y.Z est créée,
+# repo.json est mis à jour et le dépôt commun Powerl3ssPlugins est prévenu.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Lire la version
+        id: version
+        shell: pwsh
+        run: |
+          [xml]$proj = Get-Content .\Pomme\Pomme.csproj
+          $v = ($proj.Project.PropertyGroup | Where-Object { $_.Version } | Select-Object -First 1).Version
+          $tag = "v$v"
+          $exists = git ls-remote --tags origin "refs/tags/$tag"
+          $isMain = ($env:GITHUB_EVENT_NAME -ne 'pull_request') -and ($env:GITHUB_REF -eq 'refs/heads/main')
+          $release = $isMain -and [string]::IsNullOrWhiteSpace($exists)
+          "version=$v" >> $env:GITHUB_OUTPUT
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+          "release=$($release.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          Write-Host "Version $v | publication : $release"
+
+      - name: Préparer Dalamud
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://goatcorp.github.io/dalamud-distrib/latest.zip -OutFile latest.zip
+          Expand-Archive latest.zip "$env:APPDATA\XIVLauncher\addon\Hooks\dev" -Force
+
+      - name: Compiler et vérifier le paquet
+        id: package
+        shell: pwsh
+        run: |
+          dotnet build Pomme/Pomme.csproj -c Release
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $zip = Get-ChildItem Pomme/bin -Recurse -Filter latest.zip | Select-Object -First 1
+          if (!$zip) { throw 'Paquet latest.zip manquant' }
+          $dir = $zip.DirectoryName
+          $dll = Get-ChildItem Pomme/bin -Recurse -Filter Pomme.dll | Select-Object -First 1
+          $info = Get-Content (Join-Path $dir Pomme.json) -Raw | ConvertFrom-Json
+          $asm = [Reflection.AssemblyName]::GetAssemblyName($dll.FullName)
+          if ($info.InternalName -cne 'Pomme' -or $asm.Name -cne $info.InternalName -or $asm.Version.ToString() -ne $info.AssemblyVersion) {
+            throw 'Identifiant ou version incompatible avec la DLL'
+          }
+          "dir=$dir" >> $env:GITHUB_OUTPUT
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Pomme
+          path: ${{ steps.package.outputs.dir }}
+          if-no-files-found: error
+          retention-days: 7
+
+      # ---- Seulement quand la version n'a pas encore de release ----
+
+      - name: Créer la release
+        if: steps.version.outputs.release == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: Pomme ${{ steps.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          files: ${{ steps.package.outputs.dir }}/latest.zip
+          generate_release_notes: true
+          make_latest: true
+
+      - name: Mettre à jour repo.json
+        if: steps.version.outputs.release == 'true'
+        shell: pwsh
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B main origin/main
+
+          $manifest = Get-Content (Join-Path "${{ steps.package.outputs.dir }}" Pomme.json) -Raw | ConvertFrom-Json
+          $download = "https://github.com/${{ github.repository }}/releases/latest/download/latest.zip"
+          $manifest | Add-Member -Force NoteProperty DownloadLinkInstall $download
+          $manifest | Add-Member -Force NoteProperty DownloadLinkTesting $download
+          $manifest | Add-Member -Force NoteProperty DownloadLinkUpdate  $download
+          $manifest | Add-Member -Force NoteProperty IconUrl "https://raw.githubusercontent.com/${{ github.repository }}/main/Pomme/images/icon.png"
+          $manifest | Add-Member -Force NoteProperty IsHide $false
+          $manifest | Add-Member -Force NoteProperty IsTestingExclusive $false
+          $manifest | Add-Member -Force NoteProperty LastUpdate ([DateTimeOffset]::UtcNow.ToUnixTimeSeconds())
+          ConvertTo-Json -InputObject @($manifest) -Depth 10 | Set-Content repo.json -Encoding utf8
+
+          git add repo.json
+          git commit -m "Update repo.json for ${{ steps.version.outputs.tag }} [skip ci]"
+          git push origin main
+
+      # Un échec ici n'annule pas la publication : le passage planifié du dépôt commun prend le relais.
+      - name: Prévenir le dépôt commun
+        if: steps.version.outputs.release == 'true'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.PLUGINS_REPO_TOKEN }}
+        run: |
+          if (-not $env:GH_TOKEN) {
+            Write-Host "::warning::Secret PLUGINS_REPO_TOKEN absent : le depot commun se mettra a jour a son prochain passage."
+            exit 0
+          }
+          gh api repos/Powerl3ss/Powerl3ssPlugins/dispatches -f event_type=plugin-released
+          if ($LASTEXITCODE -ne 0) { Write-Host "::warning::Le depot commun n'a pas pu etre prevenu." }
+          exit 0
