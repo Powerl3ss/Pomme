@@ -3,8 +3,8 @@
     "Author": "Powerl3ss",
     "Name": "Pomme",
     "InternalName": "Pomme",
-    "AssemblyVersion": "0.1.1.0",
-    "Description": "/pomme affiche ou masque le HUD, /pomme config ouvre les réglages. Titre, artiste, album, pochette et progression du morceau en cours dans Apple Music pour Windows, avec précédent, pause et suivant.",
+    "AssemblyVersion": "0.2.0.0",
+    "Description": "/pomme affiche ou masque le HUD, /pomme config ouvre les réglages. Titre, artiste, album, pochette et progression du morceau en cours dans Apple Music pour Windows, avec précédent, pause et suivant. La musique peut aussi s'afficher dans le titre du personnage avec Honorific.",
     "ApplicableVersion": "any",
     "RepoUrl": "https://github.com/Powerl3ss/Pomme",
     "Tags": [
@@ -12,7 +12,8 @@
       "musique",
       "apple music",
       "now playing",
-      "hud"
+      "hud",
+      "honorific"
     ],
     "DalamudApiLevel": 15,
     "LoadRequiredState": 0,
@@ -27,6 +28,6 @@
     "IconUrl": "https://raw.githubusercontent.com/Powerl3ss/Pomme/main/Pomme/images/icon.png",
     "IsHide": false,
     "IsTestingExclusive": false,
-    "LastUpdate": 1797642128
+    "LastUpdate": 1797642769
   }
 ]
