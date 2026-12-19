@@ -326,8 +326,6 @@ internal sealed class SettingsWindow : Window, IDisposable
         Slider("Opacité du fond", "0 = fond complètement retiré.", Cfg.HudOpacity, 0f, 1f, "%.2f", v => Cfg.HudOpacity = v);
         Slider("Taille du texte", null, Cfg.FontSize, 12f, 26f, "%.0f px", v => Cfg.FontSize = MathF.Round(v));
         Slider("Taille de la pochette", null, Cfg.CoverScale, 60f, 200f, "%.0f %%", v => Cfg.CoverScale = MathF.Round(v / 5f) * 5f);
-        Slider("Taille des icônes", "En-tête et commandes de lecture.", Cfg.IconScale, 60f, 160f, "%.0f %%",
-               v => Cfg.IconScale = MathF.Round(v / 5f) * 5f);
         Toggle("Contour du HUD", "Un fin liseré clair autour du HUD, comme pour le chat de BetterChat.", Cfg.HudBorder, v => Cfg.HudBorder = v);
         Toggle("Contour sombre autour du texte", "Garde le texte lisible sur le décor quand le fond est transparent.",
                Cfg.TextOutline, v => Cfg.TextOutline = v);
@@ -349,7 +347,6 @@ internal sealed class SettingsWindow : Window, IDisposable
             Cfg.HudOpacity = d.HudOpacity;
             Cfg.FontSize = d.FontSize;
             Cfg.CoverScale = d.CoverScale;
-            Cfg.IconScale = d.IconScale;
             Cfg.TextOutline = d.TextOutline;
             Cfg.OutlineStrength = d.OutlineStrength;
             Cfg.HudBorder = d.HudBorder;

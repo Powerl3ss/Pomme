@@ -47,7 +47,6 @@ public sealed class Configuration : IPluginConfiguration
     public bool ShowProgress { get; set; } = true;
     public float HudOpacity { get; set; } = 0.78f;
     public float FontSize { get; set; } = 16f;
-    public float IconScale { get; set; } = 100f; // en pourcentage de la taille native
     public float CoverScale { get; set; } = 100f;
     public bool TextOutline { get; set; } = true;
     public float OutlineStrength { get; set; } = 0.90f;

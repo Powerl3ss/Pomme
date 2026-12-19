@@ -43,7 +43,7 @@ Avec [Honorific](https://github.com/Caraxi/Honorific) installé, l'option **Affi
 - Halo animé : vague, pulsation ou fixe, avec un des 16 dégradés de Honorific ou un dégradé entre deux couleurs. Un aperçu animé est affiché dans les réglages.
 - Les autres joueurs ne le voient que s'ils ont Honorific et un plugin de synchronisation en commun avec toi.
 
-Options : annonce de chaque nouveau titre dans le chat, titre dans la barre d'infos du serveur, masquage sans musique, en combat ou en instance, taille de la pochette, du texte et des icônes, opacité, contours et couleur d'accent.
+Options : annonce de chaque nouveau titre dans le chat, titre dans la barre d'infos du serveur, masquage sans musique, en combat ou en instance, taille de la pochette et du texte, opacité, contours et couleur d'accent.
 
 Pomme a besoin de Windows 10 ou 11. Sous Wine (macOS, Linux), ces contrôles multimédias n'existent pas et le HUD l'indique.
 

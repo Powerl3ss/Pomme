@@ -127,8 +127,8 @@ internal sealed class HudWindow : Window, IDisposable
         return font.Available ? font : null;
     }
 
-    /// <summary>Taille des icônes réglée par le joueur, de 60 à 160 % de leur taille native.</summary>
-    private float IconScale => Math.Clamp(Cfg.IconScale, 60f, 160f) / 100f;
+    /// <summary>Taille des icônes de l'en-tête et des commandes de lecture : 90 % de leur taille native, la même dans tous les plugins.</summary>
+    private const float IconScale = 0.9f;
 
     /// <summary>Intensité du contour du texte, réglée par le joueur comme dans BetterChat.</summary>
     private float Outline => Cfg.TextOutline ? Math.Clamp(Cfg.OutlineStrength, 0f, 1f) : 0f;
