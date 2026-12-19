@@ -44,7 +44,7 @@ internal sealed class HonorificBridge : IDisposable
     /// <summary>Le titre envoyé en ce moment, vide si aucun.</summary>
     internal string Current { get; private set; } = "";
 
-    private void OnTerritoryChanged(ushort _) => Resend();
+    private void OnTerritoryChanged(uint _) => Resend();
 
     private void Resend()
     {
