@@ -176,6 +176,7 @@ internal sealed class SettingsWindow : Window, IDisposable
                     plugin.Save();
                 }
             }
+            HonorificHalo();
             ImGui.PushTextWrapPos(0f);
             var bridge = plugin.Honorific;
             if (!bridge.Found)
@@ -190,6 +191,93 @@ internal sealed class SettingsWindow : Window, IDisposable
         ImGui.PushTextWrapPos(0f);
         ImGui.TextColored(TextDim, "Commandes : /pomme pause, /pomme suivant et /pomme precedent, utilisables dans une macro.");
         ImGui.PopTextWrapPos();
+    }
+
+    /// <summary>Animation et dégradé du halo du titre, avec un aperçu animé comme en jeu.</summary>
+    private void HonorificHalo()
+    {
+        ImGui.AlignTextToFramePadding();
+        ImGui.TextUnformatted("Animation du halo");
+        ImGui.SameLine(0f, 10f * S);
+        ImGui.SetNextItemWidth(150f * S);
+        var animation = Math.Clamp(Cfg.HonorificAnimation, 0, HonorificStyles.Animations.Length - 1);
+        if (ImGui.Combo("##animationHalo", ref animation, HonorificStyles.Animations, HonorificStyles.Animations.Length))
+        {
+            Cfg.HonorificAnimation = animation;
+            plugin.Save();
+        }
+
+        if (animation > 0)
+        {
+            ImGui.AlignTextToFramePadding();
+            ImGui.TextUnformatted("Dégradé");
+            ImGui.SameLine(0f, 10f * S);
+            ImGui.SetNextItemWidth(200f * S);
+            var choice = Math.Clamp(Cfg.HonorificGradient, -1, HonorificStyles.Sets.Length - 1) + 1;
+            if (ImGui.Combo("##degrade", ref choice, HonorificStyles.Labels, HonorificStyles.Labels.Length))
+            {
+                Cfg.HonorificGradient = choice - 1;
+                plugin.Save();
+            }
+            if (Cfg.HonorificGradient == -1)
+            {
+                var first = Cfg.HonorificGlowA;
+                if (ImGui.ColorEdit3("##haloA", ref first, ImGuiColorEditFlags.NoInputs | ImGuiColorEditFlags.NoLabel))
+                    Cfg.HonorificGlowA = first;
+                if (ImGui.IsItemDeactivatedAfterEdit()) plugin.Save();
+                ImGui.SameLine();
+                var second = Cfg.HonorificGlowB;
+                if (ImGui.ColorEdit3("##haloB", ref second, ImGuiColorEditFlags.NoInputs | ImGuiColorEditFlags.NoLabel))
+                    Cfg.HonorificGlowB = second;
+                if (ImGui.IsItemDeactivatedAfterEdit()) plugin.Save();
+                ImGui.SameLine();
+                ImGui.AlignTextToFramePadding();
+                ImGui.TextUnformatted("Couleurs du dégradé");
+            }
+        }
+
+        HonorificPreview(animation);
+    }
+
+    /// <summary>Le titre tel qu'Honorific le dessine : lettres dans la couleur du titre, halo coloré autour.</summary>
+    private void HonorificPreview(int animation)
+    {
+        var np = plugin.Watcher.Current;
+        var text = np.HasTrack ? HonorificBridge.Title(np, Cfg.HonorificArtist) : "Titre du morceau · Artiste";
+        var size = ImGui.CalcTextSize(text);
+        var pad = new Vector2(12f, 8f) * S;
+        var min = ImGui.GetCursorScreenPos();
+        var max = min + new Vector2(MathF.Min(ImGui.GetContentRegionAvail().X, MathF.Max(size.X + pad.X * 2f, 120f * S)), size.Y + pad.Y * 2f);
+        ImGui.Dummy(max - min);
+        var drawList = ImGui.GetWindowDrawList();
+        drawList.AddRectFilled(min, max, Col(new Vector4(0.03f, 0.035f, 0.05f, 1f)), 7f * S);
+        drawList.AddRect(min, max, Col(Line), 7f * S);
+
+        var letters = Cfg.HonorificColored ? new Vector4(Cfg.HonorificColor, 1f) : new Vector4(0.96f, 0.96f, 0.93f, 1f);
+        var glowDefault = new Vector4(0.10f, 0.10f, 0.12f, 1f);
+        var ms = ImGui.GetTime() * 1000d;
+        var x = min.X + pad.X;
+        var y = MathF.Round(min.Y + pad.Y);
+        var o = MathF.Max(1f, MathF.Round(S));
+        drawList.PushClipRect(min, max, true);
+        for (var i = 0; i < text.Length; i++)
+        {
+            var c = text[i].ToString();
+            var glow = animation > 0
+                ? new Vector4(HonorificStyles.Glow(Cfg.HonorificGradient, Cfg.HonorificGlowA, Cfg.HonorificGlowB, animation, i, text.Length, ms), 1f)
+                : glowDefault;
+            var pos = new Vector2(MathF.Round(x), y);
+            var edge = Col(glow);
+            for (var dx = -1; dx <= 1; dx++)
+                for (var dy = -1; dy <= 1; dy++)
+                    if (dx != 0 || dy != 0)
+                        drawList.AddText(pos + new Vector2(dx, dy) * o, edge, c);
+            drawList.AddText(pos, Col(letters), c);
+            x += ImGui.CalcTextSize(c).X;
+        }
+        drawList.PopClipRect();
+        if (ImGui.IsItemHovered())
+            Tip.Show("Aperçu : en jeu, Honorific dessine le titre avec la police du jeu.");
     }
 
     // ------------------------------------------------------------ Position

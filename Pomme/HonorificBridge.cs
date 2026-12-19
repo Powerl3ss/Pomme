@@ -86,12 +86,7 @@ internal sealed class HonorificBridge : IDisposable
             return;
         }
 
-        var json = JsonSerializer.Serialize(new
-        {
-            Title = text,
-            IsPrefix = cfg.HonorificAbove,
-            Color = cfg.HonorificColored ? new { cfg.HonorificColor.X, cfg.HonorificColor.Y, cfg.HonorificColor.Z } : null,
-        });
+        var json = Json(text, cfg);
         if (json == sent ? now < refreshAt : now < holdUntil) return;
 
         try
@@ -109,6 +104,26 @@ internal sealed class HonorificBridge : IDisposable
             holdUntil = now + 10_000;
         }
     }
+
+    /// <summary>Le titre au format de Honorific, avec le halo animé s'il est choisi.</summary>
+    private static string Json(string text, Configuration cfg)
+    {
+        var animation = HonorificStyles.AnimationCode(cfg.HonorificAnimation);
+        var set = Math.Clamp(cfg.HonorificGradient, -1, HonorificStyles.Sets.Length - 1);
+        var twoColours = animation != null && set == -1;
+        return JsonSerializer.Serialize(new
+        {
+            Title = text,
+            IsPrefix = cfg.HonorificAbove,
+            Color = cfg.HonorificColored ? Vec(cfg.HonorificColor) : null,
+            Glow = twoColours ? Vec(cfg.HonorificGlowA) : null,
+            Color3 = twoColours ? Vec(cfg.HonorificGlowB) : null,
+            GradientColourSet = animation != null ? set : (int?)null,
+            GradientAnimationStyle = animation,
+        });
+    }
+
+    private static object Vec(System.Numerics.Vector3 v) => new { v.X, v.Y, v.Z };
 
     private void Clear()
     {

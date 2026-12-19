@@ -29,6 +29,10 @@ public sealed class Configuration : IPluginConfiguration
     public bool HonorificKeepOnPause { get; set; }
     public bool HonorificColored { get; set; } = true;
     public Vector3 HonorificColor { get; set; } = new(0.30f, 0.65f, 1.00f);
+    public int HonorificAnimation { get; set; }  // 0 aucune, 1 vague, 2 pulsation, 3 fixe
+    public int HonorificGradient { get; set; } = -1; // -1 deux couleurs, sinon un dégradé de Honorific
+    public Vector3 HonorificGlowA { get; set; } = new(0.30f, 0.65f, 1.00f);
+    public Vector3 HonorificGlowB { get; set; } = new(0.08f, 0.22f, 0.62f);
 
     // --- HUD ---
     public bool HudVisible { get; set; } = true;
