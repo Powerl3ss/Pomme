@@ -256,7 +256,7 @@ internal sealed class HudWindow : Window, IDisposable
         var right = origin.X + x - 6f * S;
         var textY = origin.Y + textLocal;
         drawList.PushClipRect(origin, new Vector2(right, origin.Y + headerH), true);
-        var titleX = origin.X + Edge;
+        var titleX = origin.X + Inner; // le titre commence là où commence le contenu du panneau, comme dans BetterChat
         var showPill = Cfg.ShowStatus && np.HasTrack;
         var pillLabel = np.State == PlayState.Playing ? "Lecture" : "Pause";
         var dot = MathF.Max(2f, MathF.Round(3f * S));
