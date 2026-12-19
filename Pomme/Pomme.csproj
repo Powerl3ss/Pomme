@@ -1,6 +1,6 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.3.7</Version>
+    <Version>0.3.8</Version>
     <AssemblyName>Pomme</AssemblyName>
     <Author>Powerl3ss</Author>
     <Name>Pomme</Name>
