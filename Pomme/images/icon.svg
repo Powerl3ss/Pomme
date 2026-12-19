@@ -1,24 +1,52 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
   <defs>
-    <linearGradient id="trait" x1="140" y1="100" x2="372" y2="410" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#7CC6FF"/>
-      <stop offset="1" stop-color="#2E7BE0"/>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#222327"/>
+      <stop offset="1" stop-color="#222327"/>
     </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#9fe4ff"/>
+      <stop offset="0.45" stop-color="#3a8dff"/>
+      <stop offset="1" stop-color="#1c3fb8"/>
+    </linearGradient>
+    <linearGradient id="ink" gradientUnits="userSpaceOnUse" x1="110" y1="120" x2="400" y2="410">
+      <stop offset="0" stop-color="#7fe0ff"/>
+      <stop offset="0.5" stop-color="#3d8cff"/>
+      <stop offset="1" stop-color="#2a4fe0"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.52" r="0.5">
+      <stop offset="0" stop-color="#2f7dff" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#2f7dff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.16"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0.04"/>
+    </linearGradient>
+    <clipPath id="tile"><rect x="14" y="14" width="484" height="484" rx="38"/></clipPath>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="7"/>
+    </filter>
   </defs>
 
-  <!-- Tuile -->
-  <rect width="512" height="512" rx="112" fill="#24272D"/>
-  <rect x="2" y="2" width="508" height="508" rx="110" fill="none" stroke="#3A3F48" stroke-width="4"/>
+  <!-- Tuile sombre, reflet en diagonale dans le coin haut gauche -->
+  <rect x="14" y="14" width="484" height="484" rx="38" fill="url(#bg)"/>
+  <g clip-path="url(#tile)">
+  </g>
+  <rect x="14" y="14" width="484" height="484" rx="38" fill="none" stroke="url(#rim)" stroke-width="7"/>
+  <rect x="22" y="22" width="468" height="468" rx="31" fill="none" stroke="#000" stroke-opacity="0.55" stroke-width="3"/>
 
-  <g fill="none" stroke="url(#trait)" stroke-linecap="round" stroke-linejoin="round">
-    <!-- La pomme -->
-    <path stroke-width="22" d="M256 178 C228 158 182 150 152 178 C114 214 116 286 144 338 C166 380 198 408 226 406 C240 405 246 398 256 398 C266 398 272 405 286 406 C314 408 346 380 368 338 C396 286 398 214 360 178 C330 150 284 158 256 178 Z"/>
-    <path stroke-width="22" d="M256 176 C256 156 262 138 274 124"/>
-    <path stroke-width="18" d="M270 146 C282 114 314 102 340 108 C330 138 300 154 270 146 Z"/>
-    <!-- La note -->
-    <g transform="translate(-8 0)">
-    <path stroke-width="20" d="M280 330 V236 C300 244 316 256 318 280"/>
-    <ellipse stroke-width="20" cx="258" cy="332" rx="24" ry="18" transform="rotate(-20 258 332)"/>
+  <!-- Bulles au trait, en dégradé de bleu, avec un léger halo -->
+  <g id="art" fill="none" stroke="url(#ink)" stroke-linecap="round" stroke-linejoin="round">
+    <!-- note : tête ronde au trait, hampe, et des barres d'onde sonore à la place du crochet -->
+    <g transform="translate(-228.15 -228.15) scale(1.55)" stroke-width="13">
+      <circle cx="260.5" cy="377" r="28.5"/>
+      <path d="M289 377 V248.5"/>
+      <path d="M306.5 248.5 V287.5"/>
+      <path d="M324.5 234.5 V306.5"/>
+      <path d="M341.5 226.5 V297.5"/>
+      <path d="M358.5 248.5 V270.5"/>
+      <path d="M376.5 219.5 V291.5"/>
+      <path d="M393.5 248.5 V270.5"/>
     </g>
   </g>
 </svg>
