@@ -304,8 +304,6 @@ internal sealed class SettingsWindow : Window, IDisposable
     private void Visibility()
     {
         Section("Contenu");
-        Toggle("Afficher l'état dans l'en-tête", "La pastille « Lecture » ou « Pause » à côté du titre du HUD.",
-               Cfg.ShowStatus, v => Cfg.ShowStatus = v);
         Toggle("Afficher l'album", null, Cfg.ShowAlbum, v => Cfg.ShowAlbum = v);
         Toggle("Afficher la progression", "La barre et les temps. Un clic sur la barre avance ou recule, si le lecteur l'accepte.",
                Cfg.ShowProgress, v => Cfg.ShowProgress = v);
@@ -356,7 +354,6 @@ internal sealed class SettingsWindow : Window, IDisposable
             Cfg.OutlineStrength = d.OutlineStrength;
             Cfg.HudBorder = d.HudBorder;
             Cfg.AccentColor = d.AccentColor;
-            Cfg.ShowStatus = d.ShowStatus;
             Cfg.ShowAlbum = d.ShowAlbum;
             Cfg.ShowProgress = d.ShowProgress;
             Cfg.ShowControls = d.ShowControls;

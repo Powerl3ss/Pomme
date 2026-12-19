@@ -220,7 +220,7 @@ internal sealed class HudWindow : Window, IDisposable
         var buttonGap = 2f * S;
         var headerH = MathF.Round(MathF.Max(lineH + 14f * S, button + 6f * S));
 
-        // Axe de l'en-tête : le centre visuel du titre. Pastille et boutons se centrent dessus.
+        // Axe de l'en-tête : le centre visuel d'une ligne de texte. Le titre replié et les boutons se centrent dessus.
         var textLocal = MathF.Floor((headerH - lineH) / 2f);
         var axis = textLocal + CapMiddle();
 
@@ -251,39 +251,16 @@ internal sealed class HudWindow : Window, IDisposable
             plugin.Save();
         }
 
-        // Pastille d'état à gauche. Replié, l'en-tête donne directement le titre écouté, avant la pastille.
+        // Pas de titre fixe ni de pastille. Replié, l'en-tête donne seulement le titre écouté, sur la marge du contenu.
         // L'espace libre de l'en-tête sert à déplacer le HUD.
         var right = origin.X + x - 6f * S;
         var textY = origin.Y + textLocal;
         drawList.PushClipRect(origin, new Vector2(right, origin.Y + headerH), true);
         var titleX = origin.X + Inner; // le titre commence là où commence le contenu du panneau, comme dans BetterChat
-        var showPill = Cfg.ShowStatus && np.HasTrack;
-        var pillLabel = np.State == PlayState.Playing ? "Lecture" : "Pause";
-        var dot = MathF.Max(2f, MathF.Round(3f * S));
-        var padX = MathF.Round(7f * S);
-        var pillW = showPill ? padX + dot * 2f + 5f * S + ImGui.CalcTextSize(pillLabel).X + padX : 0f;
-
-        // Plus de titre fixe : replié, l'en-tête donne seulement le titre écouté, sinon il ne montre que la pastille.
-        var title = Cfg.HudCollapsed && np.HasTrack ? Plugin.Line(np) : "";
-        if (title.Length > 0)
+        if (Cfg.HudCollapsed && np.HasTrack)
         {
-            var room = right - titleX - (showPill ? pillW + 8f * S : 0f);
-            title = Fit(title, MathF.Max(20f * S, room));
+            var title = Fit(Plugin.Line(np), MathF.Max(20f * S, right - titleX));
             Text(drawList, new Vector2(titleX - InkLeft(title), textY), TextMain, title, Outline);
-        }
-
-        if (showPill)
-        {
-            var pillH = MathF.Round(lineH + 2f * S);
-            var pillX = title.Length > 0 ? titleX + ImGui.CalcTextSize(title).X + 8f * S : titleX;
-            var pillMin = new Vector2(MathF.Round(pillX), MathF.Round(origin.Y + axis - pillH / 2f));
-            var pillMax = pillMin + new Vector2(pillW, pillH);
-            var dotColor = np.State == PlayState.Playing ? Accent : TextDim;
-            drawList.AddRectFilled(pillMin, pillMax, Col(new Vector4(1f, 1f, 1f, 0.07f)), pillH / 2f);
-            drawList.AddRect(pillMin, pillMax, Col(new Vector4(1f, 1f, 1f, 0.10f)), pillH / 2f, ImDrawFlags.None, 1f);
-            drawList.AddCircleFilled(new Vector2(pillMin.X + padX + dot, MathF.Round(origin.Y + axis)), dot, Col(dotColor), 16);
-            var labelX = pillMin.X + padX + dot * 2f + 5f * S;
-            Text(drawList, new Vector2(labelX - InkLeft(pillLabel), textY), TextDim, pillLabel, Outline);
         }
         drawList.PopClipRect();
 

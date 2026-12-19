@@ -42,7 +42,6 @@ public sealed class Configuration : IPluginConfiguration
     public bool HideInCombat { get; set; }
     public bool HideInDuty { get; set; }
     public bool HideWhenIdle { get; set; }
-    public bool ShowStatus { get; set; } = true;
     public bool ShowAlbum { get; set; } = true;
     public bool ShowControls { get; set; } = true;
     public bool ShowProgress { get; set; } = true;
