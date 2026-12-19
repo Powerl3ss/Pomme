@@ -251,7 +251,7 @@ internal sealed class HudWindow : Window, IDisposable
             plugin.Save();
         }
 
-        // Titre sur la marge gauche, puis une pastille d'état. Replié, l'en-tête donne directement le titre écouté.
+        // Pastille d'état à gauche. Replié, l'en-tête donne directement le titre écouté, avant la pastille.
         // L'espace libre de l'en-tête sert à déplacer le HUD.
         var right = origin.X + x - 6f * S;
         var textY = origin.Y + textLocal;
@@ -263,15 +263,20 @@ internal sealed class HudWindow : Window, IDisposable
         var padX = MathF.Round(7f * S);
         var pillW = showPill ? padX + dot * 2f + 5f * S + ImGui.CalcTextSize(pillLabel).X + padX : 0f;
 
-        var title = Cfg.HudCollapsed && np.HasTrack ? Plugin.Line(np) : "En écoute";
-        var room = right - titleX - (showPill ? pillW + 8f * S : 0f);
-        title = Fit(title, MathF.Max(20f * S, room));
-        Text(drawList, new Vector2(titleX - InkLeft(title), textY), TextMain, title, Outline);
+        // Plus de titre fixe : replié, l'en-tête donne seulement le titre écouté, sinon il ne montre que la pastille.
+        var title = Cfg.HudCollapsed && np.HasTrack ? Plugin.Line(np) : "";
+        if (title.Length > 0)
+        {
+            var room = right - titleX - (showPill ? pillW + 8f * S : 0f);
+            title = Fit(title, MathF.Max(20f * S, room));
+            Text(drawList, new Vector2(titleX - InkLeft(title), textY), TextMain, title, Outline);
+        }
 
         if (showPill)
         {
             var pillH = MathF.Round(lineH + 2f * S);
-            var pillMin = new Vector2(MathF.Round(titleX + ImGui.CalcTextSize(title).X + 8f * S), MathF.Round(origin.Y + axis - pillH / 2f));
+            var pillX = title.Length > 0 ? titleX + ImGui.CalcTextSize(title).X + 8f * S : titleX;
+            var pillMin = new Vector2(MathF.Round(pillX), MathF.Round(origin.Y + axis - pillH / 2f));
             var pillMax = pillMin + new Vector2(pillW, pillH);
             var dotColor = np.State == PlayState.Playing ? Accent : TextDim;
             drawList.AddRectFilled(pillMin, pillMax, Col(new Vector4(1f, 1f, 1f, 0.07f)), pillH / 2f);
