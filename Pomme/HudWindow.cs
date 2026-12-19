@@ -228,16 +228,15 @@ internal sealed class HudWindow : Window, IDisposable
         var buttonY = MathF.Round(axis - button / 2f);
         var x = MathF.Round(width - Edge - IconInkWidth(FontAwesomeIcon.Cog, iconPx) / 2f - button / 2f);
         ImGui.SetCursorPos(new Vector2(x, buttonY));
-        if (IconButton("##reglages", FontAwesomeIcon.Cog, button, Accent, brightIdle: Cfg.TextOutline, px: iconPx, tip: "Réglages"))
+        if (IconButton("##reglages", FontAwesomeIcon.Cog, button, Accent, brightIdle: Cfg.TextOutline, px: iconPx))
             plugin.ToggleSettings();
         x -= button + buttonGap;
         ImGui.SetCursorPos(new Vector2(x, buttonY));
-        if (IconButton("##masquer", FontAwesomeIcon.EyeSlash, button, Accent, brightIdle: Cfg.TextOutline, px: iconPx, tip: "Masquer le HUD"))
+        if (IconButton("##masquer", FontAwesomeIcon.EyeSlash, button, Accent, brightIdle: Cfg.TextOutline, px: iconPx))
             plugin.ToggleHud();
         x -= button + buttonGap;
         ImGui.SetCursorPos(new Vector2(x, buttonY));
-        if (IconButton("##verrou", FontAwesomeIcon.Thumbtack, button, Accent, Cfg.HudLocked, brightIdle: Cfg.TextOutline, px: iconPx,
-                       tip: Cfg.HudLocked ? "Déverrouiller la position" : "Verrouiller la position"))
+        if (IconButton("##verrou", FontAwesomeIcon.Thumbtack, button, Accent, Cfg.HudLocked, brightIdle: Cfg.TextOutline, px: iconPx))
         {
             Cfg.HudLocked = !Cfg.HudLocked;
             plugin.Save();
@@ -245,7 +244,7 @@ internal sealed class HudWindow : Window, IDisposable
         x -= button + buttonGap;
         ImGui.SetCursorPos(new Vector2(x, buttonY));
         if (IconButton("##repli", Cfg.HudCollapsed ? FontAwesomeIcon.ChevronDown : FontAwesomeIcon.ChevronUp, button, Accent,
-                       brightIdle: Cfg.TextOutline, px: iconPx, tip: Cfg.HudCollapsed ? "Déplier" : "Replier"))
+                       brightIdle: Cfg.TextOutline, px: iconPx))
         {
             Cfg.HudCollapsed = !Cfg.HudCollapsed;
             plugin.Save();
@@ -263,10 +262,6 @@ internal sealed class HudWindow : Window, IDisposable
             Text(drawList, new Vector2(titleX - InkLeft(title), textY), TextMain, title, Outline);
         }
         drawList.PopClipRect();
-
-        if (Cfg.HudCollapsed && np.HasTrack && ImGui.IsWindowHovered() &&
-            ImGui.IsMouseHoveringRect(new Vector2(titleX, origin.Y), new Vector2(right, origin.Y + headerH), true))
-            TrackTooltip(np);
 
         return headerH;
     }
@@ -343,8 +338,6 @@ internal sealed class HudWindow : Window, IDisposable
             ty += lineH + gap;
             DrawLine(drawList, origin, textX, ty, textW, album, TextDim, outline);
         }
-        if (ImGui.IsWindowHovered() && ImGui.IsMouseHoveringRect(artMin, origin + new Vector2(width - Inner, y + art), true))
-            TrackTooltip(np);
         y += art;
 
         var position = np.PositionNow(DateTime.UtcNow);
@@ -401,11 +394,8 @@ internal sealed class HudWindow : Window, IDisposable
             if (np.CanSeek)
             {
                 drawList.AddCircleFilled(new Vector2(min.X + barW * mouse, (min.Y + max.Y) / 2f), h * 0.9f, Col(TextMain), 16);
-                Tip.Show($"Aller à {Clock(target)}");
                 if (clicked) plugin.Watcher.Send(MediaCommand.Seek, target);
             }
-            else
-                Tip.Show($"{Clock(position)} sur {Clock(np.Duration)}");
         }
         return y + thin;
     }
@@ -436,35 +426,20 @@ internal sealed class HudWindow : Window, IDisposable
             var x = MathF.Round((width - button * 3f - gap * 2f) / 2f);
             ImGui.SetCursorPos(new Vector2(x, y));
             using (ImRaii.Disabled(!np.CanPrevious))
-                if (IconButton("##precedent", FontAwesomeIcon.StepBackward, button, Accent, brightIdle: Cfg.TextOutline, px: iconPx,
-                               tip: np.CanPrevious ? "Titre précédent" : null))
+                if (IconButton("##precedent", FontAwesomeIcon.StepBackward, button, Accent, brightIdle: Cfg.TextOutline, px: iconPx))
                     plugin.Watcher.Send(MediaCommand.Previous);
             ImGui.SetCursorPos(new Vector2(x + button + gap, y));
             var playing = np.State == PlayState.Playing;
             using (ImRaii.Disabled(!np.CanToggle))
                 if (IconButton("##lecture", playing ? FontAwesomeIcon.Pause : FontAwesomeIcon.Play, button, Accent,
-                               brightIdle: true, px: iconPx, tip: np.CanToggle ? (playing ? "Mettre en pause" : "Reprendre la lecture") : null))
+                               brightIdle: true, px: iconPx))
                     plugin.Watcher.Send(MediaCommand.Toggle);
             ImGui.SetCursorPos(new Vector2(x + (button + gap) * 2f, y));
             using (ImRaii.Disabled(!np.CanNext))
-                if (IconButton("##suivant", FontAwesomeIcon.StepForward, button, Accent, brightIdle: Cfg.TextOutline, px: iconPx,
-                               tip: np.CanNext ? "Titre suivant" : null))
+                if (IconButton("##suivant", FontAwesomeIcon.StepForward, button, Accent, brightIdle: Cfg.TextOutline, px: iconPx))
                     plugin.Watcher.Send(MediaCommand.Next);
         }
         return y + button;
-    }
-
-    private void TrackTooltip(NowPlaying np)
-    {
-        using (Tip.Begin())
-        {
-            Tip.Title(np.Title.Length > 0 ? np.Title : "Sans titre");
-            if (np.Artist.Length > 0) Tip.Line(FontAwesomeIcon.User, Accent, np.Artist);
-            if (np.Album.Length > 0) Tip.Line(FontAwesomeIcon.CompactDisc, Accent, np.Album);
-            if (np.Duration > TimeSpan.Zero)
-                Tip.Line(FontAwesomeIcon.Clock, Accent, $"{Clock(np.PositionNow(DateTime.UtcNow))} sur {Clock(np.Duration)}");
-            Tip.Note(np.State == PlayState.Playing ? $"En lecture dans {np.Source}" : $"En pause dans {np.Source}");
-        }
     }
 
     private string Message(NowPlaying np) => np.State switch

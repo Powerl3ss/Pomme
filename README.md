@@ -30,7 +30,6 @@ Apple Music pour Windows publie le morceau en cours dans les contrôles multimé
 
 - **Pochette** : affichée à gauche ; une note de musique la remplace si le lecteur n'en fournit pas.
 - **Progression** : la barre et les temps avancent en direct. Un clic sur la barre déplace la lecture quand le lecteur l'accepte.
-- **Survol** du titre : infobulle avec le titre complet, l'artiste, l'album et la durée.
 - **En-tête** : comme DailyToDo, il sert de poignée. Punaise pour verrouiller, chevron pour replier (l'en-tête affiche alors le titre), œil barré pour masquer, roue pour les réglages.
 
 Par défaut, seul Apple Music (ou iTunes) est suivi. Dans les réglages, **Suivre uniquement Apple Music** se désactive pour suivre n'importe quel lecteur compatible avec les touches multimédia (Spotify, navigateur…).
