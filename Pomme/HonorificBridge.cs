@@ -118,7 +118,10 @@ internal sealed class HonorificBridge : IDisposable
         Current = "";
     }
 
-    /// <summary>« Titre · Artiste » s'il tient en 32 caractères, sinon le titre seul, raccourci si besoin.</summary>
+    /// <summary>
+    /// « Titre · Artiste » en 32 caractères au plus. Si c'est trop long, le titre du morceau est raccourci pour
+    /// laisser la place à l'artiste ; un artiste trop long pour ça laisse le titre seul.
+    /// </summary>
     internal static string Title(NowPlaying np, bool withArtist)
     {
         var title = Clean(np.Title.Length > 0 ? np.Title : np.Artist);
@@ -127,6 +130,9 @@ internal sealed class HonorificBridge : IDisposable
         {
             var full = $"{title} · {artist}";
             if (full.Length <= MaxLength) return full;
+            // Au moins 10 caractères du morceau, plus « … · » et l'artiste.
+            var room = MaxLength - artist.Length - 4;
+            if (room >= 10) return $"{title[..room].TrimEnd()}… · {artist}";
         }
         return title.Length <= MaxLength ? title : title[..(MaxLength - 1)].TrimEnd() + "…";
     }

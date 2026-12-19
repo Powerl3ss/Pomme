@@ -217,6 +217,7 @@ internal sealed class MediaWatcher : IDisposable
         var title = media.Title ?? "";
         var artist = media.Artist ?? "";
         var album = media.AlbumTitle ?? "";
+        (artist, album) = SplitArtist(artist, album);
         ReadCover(src, $"{id}\n{title}\n{artist}\n{album}", now);
 
         return new NowPlaying
@@ -341,6 +342,24 @@ internal sealed class MediaWatcher : IDisposable
         source = null;
         sourceHandler = null;
         sourceId = null;
+    }
+
+    /// <summary>
+    /// Apple Music pour Windows range l'artiste et l'album dans un seul champ (l'artiste, un tiret long, puis l'album) et laisse le
+    /// champ de l'album vide. Les deux sont séparés pour retrouver l'artiste seul.
+    /// </summary>
+    internal static (string Artist, string Album) SplitArtist(string artist, string album)
+    {
+        foreach (var separator in new[] { " \u2014 ", " \u2013 " })
+        {
+            var at = artist.LastIndexOf(separator, StringComparison.Ordinal);
+            if (at <= 0) continue;
+            var left = artist[..at].Trim();
+            var right = artist[(at + separator.Length)..].Trim();
+            if (album.Length == 0) return (left, right);
+            if (string.Equals(right, album.Trim(), StringComparison.OrdinalIgnoreCase)) return (left, album);
+        }
+        return (artist, album);
     }
 
     private static string SafeId(NowPlayingSession session)
