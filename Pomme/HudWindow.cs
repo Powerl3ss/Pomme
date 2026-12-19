@@ -320,9 +320,9 @@ internal sealed class HudWindow : Window, IDisposable
             var iconPx = MathF.Round(ImGui.GetFontSize() * 0.85f);
             var iconW = IconInkWidth(FontAwesomeIcon.Music, iconPx);
             DrawIcon(drawList, FontAwesomeIcon.Music, origin + new Vector2(Inner + iconW / 2f, y + CapMiddle()), TextDim, iconPx);
-            var textX = Inner + iconW + 8f * S;
-            var message = Fit(Message(np), width - textX - Inner);
-            Text(drawList, origin + new Vector2(textX - InkLeft(message), y), TextDim, message, outline);
+            var messageX = Inner + iconW + 8f * S;
+            var message = Fit(Message(np), width - messageX - Inner);
+            Text(drawList, origin + new Vector2(messageX - InkLeft(message), y), TextDim, message, outline);
             y += lineH + pad;
             panelBottom = y;
             return y + Edge;
