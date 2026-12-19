@@ -1,13 +1,13 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.1.1</Version>
+    <Version>0.2.0</Version>
     <AssemblyName>Pomme</AssemblyName>
     <Author>Powerl3ss</Author>
     <Name>Pomme</Name>
     <Punchline>Le titre écouté dans Apple Music, avec sa pochette, dans un HUD déplaçable.</Punchline>
-    <Description>/pomme affiche ou masque le HUD, /pomme config ouvre les réglages. Titre, artiste, album, pochette et progression du morceau en cours dans Apple Music pour Windows, avec précédent, pause et suivant.</Description>
+    <Description>/pomme affiche ou masque le HUD, /pomme config ouvre les réglages. Titre, artiste, album, pochette et progression du morceau en cours dans Apple Music pour Windows, avec précédent, pause et suivant. La musique peut aussi s'afficher dans le titre du personnage avec Honorific.</Description>
     <RepoUrl>https://github.com/Powerl3ss/Pomme</RepoUrl>
-    <Tags>music;musique;apple music;now playing;hud</Tags>
+    <Tags>music;musique;apple music;now playing;hud;honorific</Tags>
     <TargetFramework>net10.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>

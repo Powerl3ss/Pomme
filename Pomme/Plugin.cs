@@ -22,6 +22,14 @@ public sealed class Configuration : IPluginConfiguration
     public bool AnnounceInChat { get; set; }
     public bool ShowInDtr { get; set; }
 
+    // --- Titre Honorific ---
+    public bool HonorificTitle { get; set; }
+    public bool HonorificArtist { get; set; } = true;
+    public bool HonorificAbove { get; set; }
+    public bool HonorificKeepOnPause { get; set; }
+    public bool HonorificColored { get; set; } = true;
+    public Vector3 HonorificColor { get; set; } = new(0.30f, 0.65f, 1.00f);
+
     // --- HUD ---
     public bool HudVisible { get; set; } = true;
     public bool HudLocked { get; set; }
@@ -63,6 +71,7 @@ public sealed class Plugin : IDalamudPlugin
     private readonly SettingsWindow settings;
     internal readonly Configuration Config;
     internal readonly MediaWatcher Watcher;
+    internal readonly HonorificBridge Honorific;
     private readonly bool hasCommand;
 
     private string announced = "";
@@ -73,6 +82,7 @@ public sealed class Plugin : IDalamudPlugin
     {
         Config = Pi.GetPluginConfig() as Configuration ?? new();
         Watcher = new MediaWatcher(() => Config.AppleOnly);
+        Honorific = new HonorificBridge(this);
         // Infobulles et menus au style commun de BetterChat, teintés de la couleur d'accent.
         Tip.AccentProvider = () => Config.AccentColor;
         hud = new HudWindow(this);
@@ -148,6 +158,7 @@ public sealed class Plugin : IDalamudPlugin
         }
 
         UpdateDtr(now);
+        Honorific.Update(now);
     }
 
     /// <summary>« Titre · Artiste », sans l'artiste s'il est inconnu.</summary>
@@ -201,6 +212,7 @@ public sealed class Plugin : IDalamudPlugin
         windows.RemoveAllWindows();
         settings.Dispose();
         hud.Dispose();
+        Honorific.Dispose();
         Watcher.Dispose();
     }
 }

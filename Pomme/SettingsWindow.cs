@@ -147,6 +147,45 @@ internal sealed class SettingsWindow : Window, IDisposable
         Toggle("Afficher le titre dans la barre d'infos du serveur", "En haut à droite de l'écran, à côté de l'heure.",
                Cfg.ShowInDtr, v => Cfg.ShowInDtr = v);
 
+        Section("Titre du personnage");
+        Toggle("Afficher la musique dans le titre (Honorific)",
+               "Le morceau en cours remplace le titre du personnage tant qu'il joue, puis le titre habituel revient.",
+               Cfg.HonorificTitle, v => Cfg.HonorificTitle = v);
+        using (ImRaii.Disabled(!Cfg.HonorificTitle))
+        {
+            Toggle("Ajouter l'artiste", "« Titre · Artiste » quand les deux tiennent en 32 caractères, la limite de Honorific. Sinon le titre seul.",
+                   Cfg.HonorificArtist, v => Cfg.HonorificArtist = v);
+            Toggle("Placer le titre au-dessus du nom", "Désactivé, il s'affiche sous le nom.", Cfg.HonorificAbove, v => Cfg.HonorificAbove = v);
+            Toggle("Garder le titre pendant la pause", "Désactivé, le titre habituel revient dès la pause.",
+                   Cfg.HonorificKeepOnPause, v => Cfg.HonorificKeepOnPause = v);
+            Toggle("Colorer le titre", null, Cfg.HonorificColored, v => Cfg.HonorificColored = v);
+            using (ImRaii.Disabled(!Cfg.HonorificColored))
+            {
+                var tint = Cfg.HonorificColor;
+                if (ImGui.ColorEdit3("##couleurTitre", ref tint, ImGuiColorEditFlags.NoInputs | ImGuiColorEditFlags.NoLabel))
+                    Cfg.HonorificColor = tint;
+                if (ImGui.IsItemDeactivatedAfterEdit())
+                    plugin.Save();
+                ImGui.SameLine();
+                ImGui.AlignTextToFramePadding();
+                ImGui.TextUnformatted("Couleur du titre");
+                ImGui.SameLine();
+                if (Button("##couleurAccent", "Reprendre la couleur d'accent", Accent))
+                {
+                    Cfg.HonorificColor = new Vector3(Accent.X, Accent.Y, Accent.Z);
+                    plugin.Save();
+                }
+            }
+            ImGui.PushTextWrapPos(0f);
+            var bridge = plugin.Honorific;
+            if (!bridge.Found)
+                ImGui.TextColored(Danger, "Honorific n'est pas détecté : l'installer et l'activer depuis /xlplugins.");
+            else if (bridge.Current.Length > 0)
+                ImGui.TextColored(TextDim, $"Titre affiché : « {bridge.Current} »");
+            ImGui.TextColored(TextDim, "Les autres joueurs le voient seulement s'ils ont Honorific et un plugin de synchronisation en commun.");
+            ImGui.PopTextWrapPos();
+        }
+
         ImGui.Spacing();
         ImGui.PushTextWrapPos(0f);
         ImGui.TextColored(TextDim, "Commandes : /pomme pause, /pomme suivant et /pomme precedent, utilisables dans une macro.");

@@ -35,6 +35,14 @@ Apple Music pour Windows publie le morceau en cours dans les contrôles multimé
 
 Par défaut, seul Apple Music (ou iTunes) est suivi. Dans les réglages, **Suivre uniquement Apple Music** se désactive pour suivre n'importe quel lecteur compatible avec les touches multimédia (Spotify, navigateur…).
 
+## Titre du personnage avec Honorific
+
+Avec [Honorific](https://github.com/Caraxi/Honorific) installé, l'option **Afficher la musique dans le titre** (réglages, rubrique Lecture) remplace le titre du personnage par le morceau en cours. Le titre habituel revient quand la musique s'arrête, ou dès la pause selon le réglage.
+
+- « Titre · Artiste » quand les deux tiennent en 32 caractères, la limite de Honorific ; sinon le titre seul, raccourci avec « … » si besoin.
+- Au-dessus ou au-dessous du nom, en couleur ou non.
+- Les autres joueurs ne le voient que s'ils ont Honorific et un plugin de synchronisation en commun avec toi.
+
 Options : annonce de chaque nouveau titre dans le chat, titre dans la barre d'infos du serveur, masquage sans musique, en combat ou en instance, taille de la pochette, du texte et des icônes, opacité, contours et couleur d'accent.
 
 Pomme a besoin de Windows 10 ou 11. Sous Wine (macOS, Linux), ces contrôles multimédias n'existent pas et le HUD l'indique.
