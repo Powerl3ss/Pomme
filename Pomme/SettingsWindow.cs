@@ -153,7 +153,7 @@ internal sealed class SettingsWindow : Window, IDisposable
                Cfg.HonorificTitle, v => Cfg.HonorificTitle = v);
         using (ImRaii.Disabled(!Cfg.HonorificTitle))
         {
-            Toggle("Ajouter l'artiste", "« Titre · Artiste » quand les deux tiennent en 32 caractères, la limite de Honorific. Sinon le titre seul.",
+            Toggle("Ajouter l'artiste", "« ♪ Titre · Artiste » en 32 caractères au plus, la limite de Honorific : le titre du morceau est raccourci si besoin.",
                    Cfg.HonorificArtist, v => Cfg.HonorificArtist = v);
             Toggle("Placer le titre au-dessus du nom", "Désactivé, il s'affiche sous le nom.", Cfg.HonorificAbove, v => Cfg.HonorificAbove = v);
             Toggle("Garder le titre pendant la pause", "Désactivé, le titre habituel revient dès la pause.",
@@ -243,7 +243,7 @@ internal sealed class SettingsWindow : Window, IDisposable
     private void HonorificPreview(int animation)
     {
         var np = plugin.Watcher.Current;
-        var text = np.HasTrack ? HonorificBridge.Title(np, Cfg.HonorificArtist) : "Titre du morceau · Artiste";
+        var text = np.HasTrack ? HonorificBridge.Title(np, Cfg.HonorificArtist) : HonorificBridge.Note + "Titre du morceau · Artiste";
         var size = ImGui.CalcTextSize(text);
         var pad = new Vector2(12f, 8f) * S;
         var min = ImGui.GetCursorScreenPos();

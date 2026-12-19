@@ -38,7 +38,7 @@ Par défaut, seul Apple Music (ou iTunes) est suivi. Dans les réglages, **Suivr
 
 Avec [Honorific](https://github.com/Caraxi/Honorific) installé, l'option **Afficher la musique dans le titre** (réglages, rubrique Lecture) remplace le titre du personnage par le morceau en cours. Le titre habituel revient quand la musique s'arrête, ou dès la pause selon le réglage.
 
-- « Titre · Artiste » quand les deux tiennent en 32 caractères, la limite de Honorific ; sinon le titre seul, raccourci avec « … » si besoin.
+- « ♪ Titre · Artiste » quand le tout tient en 32 caractères, la limite de Honorific ; sinon le titre du morceau est raccourci avec « … » pour garder l'artiste, ou reste seul si l'artiste est trop long.
 - Au-dessus ou au-dessous du nom, en couleur ou non.
 - Halo animé : vague, pulsation ou fixe, avec un des 16 dégradés de Honorific ou un dégradé entre deux couleurs. Un aperçu animé est affiché dans les réglages.
 - Les autres joueurs ne le voient que s'ils ont Honorific et un plugin de synchronisation en commun avec toi.
