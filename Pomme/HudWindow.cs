@@ -29,15 +29,12 @@ internal sealed class HudWindow : Window, IDisposable
 
     private readonly Plugin plugin;
     private Configuration Cfg => plugin.Config;
-    private Vector4 Accent => Cfg.AccentColor with { W = 1f };
+    private static Vector4 Accent => Tip.Mist;
 
-    private IFontHandle? font;
-    private float fontPx;
     private IDisposable? windowStyle;
     private IDisposable? windowColors;
 
     private float measured; // hauteur du contenu à l'image précédente, sans l'échelle de l'interface
-    private float panelBottom; // bas du panneau à l'image précédente, pour dessiner son fond avant son contenu
     private bool resetPosition;
 
     // Pochette : la texture affichée, et celle en cours de chargement pour le titre suivant.
@@ -56,7 +53,6 @@ internal sealed class HudWindow : Window, IDisposable
 
     public void Dispose()
     {
-        font?.Dispose();
         Drop(pending);
         pending = null;
         cover?.Dispose();
@@ -94,17 +90,18 @@ internal sealed class HudWindow : Window, IDisposable
             : new WindowSizeConstraints { MinimumSize = new Vector2(MinWidth, 40f), MaximumSize = new Vector2(MaxWidth, 2000f) };
 
         var opacity = Math.Clamp(Cfg.HudOpacity, 0f, 1f);
+        // Angles droits et filet d'un pixel : le HUD est une petite vitrine carbone posée sur le décor.
         windowStyle = ImRaii.PushStyle(ImGuiStyleVar.WindowPadding, Vector2.Zero)
-                            .Push(ImGuiStyleVar.WindowRounding, 12f * S)
+                            .Push(ImGuiStyleVar.WindowRounding, 0f)
                             .Push(ImGuiStyleVar.WindowBorderSize, Cfg.HudBorder ? 1f : 0f)
                             .Push(ImGuiStyleVar.WindowMinSize, new Vector2(40f, 20f) * S)
-                            .Push(ImGuiStyleVar.PopupRounding, 8f * S);
+                            .Push(ImGuiStyleVar.PopupRounding, 0f);
         windowColors = ImRaii.PushColor(ImGuiCol.WindowBg, WindowBg with { W = opacity })
-                             .Push(ImGuiCol.Border, new Vector4(1f, 1f, 1f, 0.12f))
+                             .Push(ImGuiCol.Border, Tip.Rule)
                              .Push(ImGuiCol.PopupBg, PopupBg)
-                             .Push(ImGuiCol.ResizeGrip, new Vector4(1f, 1f, 1f, 0.06f))
-                             .Push(ImGuiCol.ResizeGripHovered, Accent with { W = 0.5f })
-                             .Push(ImGuiCol.ResizeGripActive, Accent with { W = 0.8f });
+                             .Push(ImGuiCol.ResizeGrip, Tip.Mist with { W = 0.06f })
+                             .Push(ImGuiCol.ResizeGripHovered, Tip.Mist with { W = 0.4f })
+                             .Push(ImGuiCol.ResizeGripActive, Tip.Mist with { W = 0.7f });
     }
 
     public override void PostDraw()
@@ -115,17 +112,8 @@ internal sealed class HudWindow : Window, IDisposable
         windowStyle = null;
     }
 
-    private IFontHandle? Font()
-    {
-        var px = MathF.Round(Math.Clamp(Cfg.FontSize, 12f, 26f));
-        if (font == null || Math.Abs(px - fontPx) > 0.1f)
-        {
-            font?.Dispose();
-            fontPx = px;
-            font = Plugin.Pi.UiBuilder.FontAtlas.NewDelegateFontHandle(e => e.OnPreBuild(tk => tk.AddDalamudDefaultFont(px)));
-        }
-        return font.Available ? font : null;
-    }
+    /// <summary>Inter fine à la taille choisie : le texte du HUD et de ses infobulles.</summary>
+    private IFontHandle? Font() => Tip.Fonts.Get(false, MathF.Round(Math.Clamp(Cfg.FontSize, 12f, 26f)));
 
     /// <summary>Taille des icônes de l'en-tête et des commandes de lecture : 90 % de leur taille native, la même dans tous les plugins.</summary>
     private const float IconScale = 0.9f;
@@ -133,19 +121,16 @@ internal sealed class HudWindow : Window, IDisposable
     /// <summary>Intensité du contour du texte, réglée par le joueur comme dans BetterChat.</summary>
     private float Outline => Cfg.TextOutline ? Math.Clamp(Cfg.OutlineStrength, 0f, 1f) : 0f;
 
-    /// <summary>Marge de la fenêtre : titre de l'en-tête, icônes de droite et bords du panneau.</summary>
-    private static float Edge => 10f * S;
+    /// <summary>Une mesure pensée pour un texte de 13 px, à l'échelle du texte du HUD.</summary>
+    private static float U(float value) => Tip.U(value);
 
-    /// <summary>Marge du contenu dans le panneau.</summary>
-    private static float Inner => Edge + 8f * S;
+    /// <summary>Marge du contenu.</summary>
+    private static float Inner => U(12f);
 
     public override void Draw()
     {
         var np = plugin.Watcher.Current;
         UpdateCover(np);
-
-        // La fenêtre n'a pas de marges, mais ses infobulles en ont besoin.
-        using var popupPadding = ImRaii.PushStyle(ImGuiStyleVar.WindowPadding, new Vector2(10f, 8f) * S);
 
         var handle = Font();
         using (handle != null ? handle.Push() : null)
@@ -153,8 +138,6 @@ internal sealed class HudWindow : Window, IDisposable
             var y = DrawHeader(np);
             if (!Cfg.HudCollapsed)
                 y = DrawBody(np, y);
-            else
-                panelBottom = 0f;
             measured = MathF.Ceiling(y / S);
         }
 
@@ -207,63 +190,51 @@ internal sealed class HudWindow : Window, IDisposable
 
     // ------------------------------------------------------------ En-tête
 
+    /// <summary>
+    /// En-tête : une rangée de cases carrées collées au bord droit, séparées par des filets verticaux, et un filet sous
+    /// toute la largeur. De droite à gauche : réglages, masquer, verrou (inversé quand il est mis), repli. Replié, le
+    /// titre écouté s'affiche à gauche ; l'espace libre sert à déplacer le HUD.
+    /// </summary>
     private float DrawHeader(NowPlaying np)
     {
         var drawList = ImGui.GetWindowDrawList();
         var origin = ImGui.GetWindowPos();
         var width = ImGui.GetWindowSize().X;
         var lineH = ImGui.GetTextLineHeight();
-        // Mêmes mesures que DailyToDo et BetterChat : boutons d'une ligne plus 8 px, 2 px entre deux boutons,
-        // en-tête de 6 px plus haut que les boutons.
-        var iconPx = MathF.Round(NativeIconPx() * IconScale);
-        var button = MathF.Round(lineH * MathF.Max(1f, IconScale) + 8f * S);
-        var buttonGap = 2f * S;
-        var headerH = MathF.Round(MathF.Max(lineH + 14f * S, button + 6f * S));
+        var cell = MathF.Round(lineH + U(14f));
+        var iconPx = MathF.Round(NativeIconPx() * IconScale * ImGui.GetFontSize() / 16f);
+        var rule = Col(Tip.Rule);
 
-        // Axe de l'en-tête : le centre visuel d'une ligne de texte. Le titre replié et les boutons se centrent dessus.
-        var textLocal = MathF.Floor((headerH - lineH) / 2f);
-        var axis = textLocal + CapMiddle();
-
-        // De droite à gauche : réglages, masquer, verrou, repli.
-        var buttonY = MathF.Round(axis - button / 2f);
-        var x = MathF.Round(width - Edge - IconInkWidth(FontAwesomeIcon.Cog, iconPx) / 2f - button / 2f);
-        ImGui.SetCursorPos(new Vector2(x, buttonY));
-        if (IconButton("##reglages", FontAwesomeIcon.Cog, button, Accent, brightIdle: Cfg.TextOutline, px: iconPx))
-            plugin.ToggleSettings();
-        x -= button + buttonGap;
-        ImGui.SetCursorPos(new Vector2(x, buttonY));
-        if (IconButton("##masquer", FontAwesomeIcon.EyeSlash, button, Accent, brightIdle: Cfg.TextOutline, px: iconPx))
-            plugin.ToggleHud();
-        x -= button + buttonGap;
-        ImGui.SetCursorPos(new Vector2(x, buttonY));
-        if (IconButton("##verrou", FontAwesomeIcon.Thumbtack, button, Accent, Cfg.HudLocked, brightIdle: Cfg.TextOutline, px: iconPx))
+        var x = width - cell;
+        void Cell(string id, FontAwesomeIcon icon, bool active, Action action)
         {
-            Cfg.HudLocked = !Cfg.HudLocked;
-            plugin.Save();
-        }
-        x -= button + buttonGap;
-        ImGui.SetCursorPos(new Vector2(x, buttonY));
-        if (IconButton("##repli", Cfg.HudCollapsed ? FontAwesomeIcon.ChevronDown : FontAwesomeIcon.ChevronUp, button, Accent,
-                       brightIdle: Cfg.TextOutline, px: iconPx))
-        {
-            Cfg.HudCollapsed = !Cfg.HudCollapsed;
-            plugin.Save();
+            ImGui.SetCursorPos(new Vector2(x, 0f));
+            if (IconButton(id, icon, cell, Accent, active, brightIdle: Cfg.TextOutline, px: iconPx))
+                action();
+            drawList.AddRectFilled(origin + new Vector2(x - 1f, 0f), origin + new Vector2(x, cell), rule);
+            x -= cell + 1f;
         }
 
-        // Pas de titre fixe ni de pastille. Replié, l'en-tête donne seulement le titre écouté, sur la marge du contenu.
-        // L'espace libre de l'en-tête sert à déplacer le HUD.
-        var right = origin.X + x - 6f * S;
-        var textY = origin.Y + textLocal;
-        drawList.PushClipRect(origin, new Vector2(right, origin.Y + headerH), true);
-        var titleX = origin.X + Inner; // le titre commence là où commence le contenu du panneau, comme dans BetterChat
+        Cell("##reglages", FontAwesomeIcon.Cog, false, plugin.ToggleSettings);
+        Cell("##masquer", FontAwesomeIcon.EyeSlash, false, plugin.ToggleHud);
+        Cell("##verrou", FontAwesomeIcon.Thumbtack, Cfg.HudLocked, () => { Cfg.HudLocked = !Cfg.HudLocked; plugin.Save(); });
+        Cell("##repli", Cfg.HudCollapsed ? FontAwesomeIcon.ChevronDown : FontAwesomeIcon.ChevronUp, false,
+             () => { Cfg.HudCollapsed = !Cfg.HudCollapsed; plugin.Save(); });
+
         if (Cfg.HudCollapsed && np.HasTrack)
         {
-            var title = Fit(Plugin.Line(np), MathF.Max(20f * S, right - titleX));
+            var right = origin.X + x + cell - U(10f);
+            var titleX = origin.X + Inner;
+            var textY = origin.Y + MathF.Floor((cell - lineH) / 2f);
+            drawList.PushClipRect(origin, new Vector2(right, origin.Y + cell), true);
+            var title = Fit(Plugin.Line(np), MathF.Max(U(20f), right - titleX));
             Text(drawList, new Vector2(titleX - InkLeft(title), textY), TextMain, title, Outline);
+            drawList.PopClipRect();
         }
-        drawList.PopClipRect();
 
-        return headerH;
+        if (!Cfg.HudCollapsed)
+            drawList.AddRectFilled(origin + new Vector2(0f, cell), origin + new Vector2(width, cell + 1f), rule);
+        return cell + 1f;
     }
 
     // ------------------------------------------------------------ Panneau
@@ -276,19 +247,7 @@ internal sealed class HudWindow : Window, IDisposable
         var lineH = ImGui.GetTextLineHeight();
         var outline = Outline;
 
-        // Panneau encadré, dessiné avec la hauteur de l'image précédente avant son contenu. Son fond suit l'opacité
-        // réglée, son contour suit l'option « Contour du HUD ».
-        if (panelBottom > y)
-        {
-            var pMin = origin + new Vector2(Edge, y);
-            var pMax = origin + new Vector2(width - Edge, panelBottom);
-            var opacity = Math.Clamp(Cfg.HudOpacity, 0f, 1f);
-            drawList.AddRectFilled(pMin, pMax, Col(new Vector4(1f, 1f, 1f, 0.045f * opacity)), 8f * S);
-            if (Cfg.HudBorder)
-                drawList.AddRect(pMin, pMax, Col(new Vector4(1f, 1f, 1f, 0.10f)), 8f * S, ImDrawFlags.None, 1f);
-        }
-
-        var pad = MathF.Round(9f * S);
+        var pad = U(10f);
         y += pad;
 
         if (!np.HasTrack)
@@ -297,34 +256,33 @@ internal sealed class HudWindow : Window, IDisposable
             var iconPx = MathF.Round(ImGui.GetFontSize() * 0.85f);
             var iconW = IconInkWidth(FontAwesomeIcon.Music, iconPx);
             DrawIcon(drawList, FontAwesomeIcon.Music, origin + new Vector2(Inner + iconW / 2f, y + CapMiddle()), TextDim, iconPx);
-            var messageX = Inner + iconW + 8f * S;
+            var messageX = Inner + iconW + U(8f);
             var message = Fit(Message(np), width - messageX - Inner);
             Text(drawList, origin + new Vector2(messageX - InkLeft(message), y), TextDim, message, outline);
             y += lineH + pad;
-            panelBottom = y;
-            return y + Edge;
+            return y;
         }
 
         // Pochette à gauche, de la hauteur de trois lignes.
-        var art = MathF.Round((lineH * 3f + 10f * S) * Math.Clamp(Cfg.CoverScale, 60f, 200f) / 100f);
+        var art = MathF.Round((lineH * 3f + U(10f)) * Math.Clamp(Cfg.CoverScale, 60f, 200f) / 100f);
         var artMin = origin + new Vector2(Inner, y);
         var artMax = artMin + new Vector2(art, art);
-        var rounding = 6f * S;
+        // Pochette à angles vifs, cerclée d'un filet.
         if (cover != null)
-            drawList.AddImageRounded(cover.Handle, artMin, artMax, Vector2.Zero, Vector2.One, Col(Vector4.One), rounding, ImDrawFlags.RoundCornersAll);
+            drawList.AddImage(cover.Handle, artMin, artMax);
         else
         {
-            drawList.AddRectFilled(artMin, artMax, Col(InputBg with { W = 0.9f }), rounding);
+            drawList.AddRectFilled(artMin, artMax, Col(InputBg));
             DrawIcon(drawList, FontAwesomeIcon.Music, (artMin + artMax) / 2f, TextDim, MathF.Round(art * 0.36f));
         }
-        drawList.AddRect(artMin, artMax, Col(new Vector4(1f, 1f, 1f, 0.08f)), rounding, ImDrawFlags.None, 1f);
+        drawList.AddRect(artMin, artMax, Col(Tip.Rule), 0f, ImDrawFlags.None, 1f);
 
         // Titre, artiste et album, centrés en hauteur sur la pochette.
-        var textX = Inner + art + 10f * S;
+        var textX = Inner + art + U(10f);
         var textW = width - textX - Inner;
         var album = Cfg.ShowAlbum ? np.Album : "";
         var lines = 1 + (np.Artist.Length > 0 ? 1 : 0) + (album.Length > 0 ? 1 : 0);
-        var gap = 2f * S;
+        var gap = U(2f);
         var blockH = lines * lineH + (lines - 1) * gap;
         var ty = y + MathF.Round(MathF.Max(0f, (art - blockH) / 2f));
         DrawLine(drawList, origin, textX, ty, textW, np.Title.Length > 0 ? np.Title : "Sans titre", TextMain, outline);
@@ -345,19 +303,18 @@ internal sealed class HudWindow : Window, IDisposable
 
         if (Cfg.ShowProgress && hasTime)
         {
-            y += MathF.Round(10f * S);
+            y += U(10f);
             y = DrawProgress(np, position, y, width);
         }
 
         if (Cfg.ShowControls || (Cfg.ShowProgress && hasTime))
         {
-            y += MathF.Round(6f * S);
+            y += U(6f);
             y = DrawControls(np, position, y, width, hasTime && Cfg.ShowProgress);
         }
 
         y += pad;
-        panelBottom = y;
-        return y + Edge;
+        return y;
     }
 
     private static void DrawLine(ImDrawListPtr drawList, Vector2 origin, float x, float y, float width, string text, Vector4 color, float outline)
@@ -372,20 +329,21 @@ internal sealed class HudWindow : Window, IDisposable
         var drawList = ImGui.GetWindowDrawList();
         var origin = ImGui.GetWindowPos();
         var barW = width - Inner * 2f;
-        var thin = MathF.Max(3f, MathF.Round(4f * S));
-        var reach = MathF.Round(6f * S);
+        var thin = MathF.Max(3f, U(3f));
+        var reach = U(6f);
 
         ImGui.SetCursorPos(new Vector2(Inner, y - reach));
         var clicked = ImGui.InvisibleButton("##progression", new Vector2(barW, thin + reach * 2f));
         var hovered = ImGui.IsItemHovered();
         var grow = Animate(ImGui.GetID("##progressionGrow"), hovered && np.CanSeek ? 1f : 0f, 18f);
-        var h = thin + MathF.Round(2f * S) * grow;
+        var h = thin + U(2f) * grow;
         var min = origin + new Vector2(Inner, y + (thin - h) / 2f);
         var max = min + new Vector2(barW, h);
         var progress = (float)Math.Clamp(position.TotalSeconds / np.Duration.TotalSeconds, 0d, 1d);
-        drawList.AddRectFilled(min, max, Col(new Vector4(1f, 1f, 1f, 0.14f)), h / 2f);
+        // Barre à angles droits : la piste en filet clair, la part écoulée pleine.
+        drawList.AddRectFilled(min, max, Col(Tip.Mist with { W = 0.16f }));
         if (progress > 0f)
-            drawList.AddRectFilled(min, new Vector2(MathF.Max(min.X + h, min.X + barW * progress), max.Y), Col(Accent), h / 2f);
+            drawList.AddRectFilled(min, new Vector2(MathF.Max(min.X + 1f, MathF.Round(min.X + barW * progress)), max.Y), Col(Tip.Mist));
 
         if (hovered)
         {
@@ -393,7 +351,9 @@ internal sealed class HudWindow : Window, IDisposable
             var target = TimeSpan.FromSeconds(np.Duration.TotalSeconds * mouse);
             if (np.CanSeek)
             {
-                drawList.AddCircleFilled(new Vector2(min.X + barW * mouse, (min.Y + max.Y) / 2f), h * 0.9f, Col(TextMain), 16);
+                // Repère de la position visée : un trait vertical.
+                var mx = MathF.Round(min.X + barW * mouse);
+                drawList.AddRectFilled(new Vector2(mx - 1f, min.Y - U(3f)), new Vector2(mx + 1f, max.Y + U(3f)), Col(TextMain));
                 if (clicked) plugin.Watcher.Send(MediaCommand.Seek, target);
             }
         }
@@ -407,7 +367,8 @@ internal sealed class HudWindow : Window, IDisposable
         var origin = ImGui.GetWindowPos();
         var lineH = ImGui.GetTextLineHeight();
         var iconPx = MathF.Round(NativeIconPx() * IconScale);
-        var button = MathF.Round(lineH * MathF.Max(1f, IconScale) + 8f * S);
+        var button = MathF.Round(lineH + U(10f));
+        var iconScaled = MathF.Round(iconPx * ImGui.GetFontSize() / 16f);
         var axis = y + button / 2f;
         var outline = Outline;
 
@@ -422,21 +383,22 @@ internal sealed class HudWindow : Window, IDisposable
 
         if (Cfg.ShowControls)
         {
-            var gap = 6f * S;
+            var gap = U(4f);
             var x = MathF.Round((width - button * 3f - gap * 2f) / 2f);
             ImGui.SetCursorPos(new Vector2(x, y));
             using (ImRaii.Disabled(!np.CanPrevious))
-                if (IconButton("##precedent", FontAwesomeIcon.StepBackward, button, Accent, brightIdle: Cfg.TextOutline, px: iconPx))
+                if (IconButton("##precedent", FontAwesomeIcon.StepBackward, button, Accent, brightIdle: Cfg.TextOutline, px: iconScaled))
                     plugin.Watcher.Send(MediaCommand.Previous);
             ImGui.SetCursorPos(new Vector2(x + button + gap, y));
             var playing = np.State == PlayState.Playing;
             using (ImRaii.Disabled(!np.CanToggle))
-                if (IconButton("##lecture", playing ? FontAwesomeIcon.Pause : FontAwesomeIcon.Play, button, Accent,
-                               brightIdle: true, px: iconPx))
+                // Lecture : la commande principale, inversée.
+                if (IconButton("##lecture", playing ? FontAwesomeIcon.Pause : FontAwesomeIcon.Play, button, Accent, true,
+                               brightIdle: true, px: iconScaled))
                     plugin.Watcher.Send(MediaCommand.Toggle);
             ImGui.SetCursorPos(new Vector2(x + (button + gap) * 2f, y));
             using (ImRaii.Disabled(!np.CanNext))
-                if (IconButton("##suivant", FontAwesomeIcon.StepForward, button, Accent, brightIdle: Cfg.TextOutline, px: iconPx))
+                if (IconButton("##suivant", FontAwesomeIcon.StepForward, button, Accent, brightIdle: Cfg.TextOutline, px: iconScaled))
                     plugin.Watcher.Send(MediaCommand.Next);
         }
         return y + button;

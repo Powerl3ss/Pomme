@@ -1,6 +1,6 @@
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>0.3.9</Version>
+    <Version>0.4.0</Version>
     <AssemblyName>Pomme</AssemblyName>
     <Author>Powerl3ss</Author>
     <Name>Pomme</Name>
@@ -13,6 +13,12 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <IconUrl>https://raw.githubusercontent.com/Powerl3ss/Pomme/main/Pomme/images/icon.png</IconUrl>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Inter (licence SIL OFL, voir fonts/OFL.txt), réduite à l'alphabet latin. -->
+    <EmbeddedResource Include="fonts\Inter-Light.ttf" LogicalName="Inter-Light.ttf" />
+    <EmbeddedResource Include="fonts\Inter-Regular.ttf" LogicalName="Inter-Regular.ttf" />
+  </ItemGroup>
 
   <ItemGroup>
     <!-- Lecture des sessions multimédias de Windows (licence MIT). -->

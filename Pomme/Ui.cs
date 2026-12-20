@@ -8,20 +8,23 @@ using Dalamud.Interface.Utility.Raii;
 
 namespace Pomme;
 
-/// <summary>Palette et petits dessins communs au HUD et aux réglages, dans l'esprit de BetterChat.</summary>
+/// <summary>
+/// Palette et petits dessins communs au HUD et aux réglages, dans le style commun à tous les plugins (voir Tip) :
+/// carbone, filets d'un pixel, angles droits, l'inversion claire pour ce qui est actif, l'ambre pour ce qui alerte.
+/// </summary>
 internal static class Ui
 {
-    internal static readonly Vector4 WindowBg = new(0.071f, 0.078f, 0.106f, 1f);
-    internal static readonly Vector4 PanelBg = new(0.110f, 0.118f, 0.153f, 1f);
-    internal static readonly Vector4 InputBg = new(0.157f, 0.165f, 0.212f, 1f);
-    internal static readonly Vector4 InputBgHover = new(0.205f, 0.213f, 0.265f, 1f);
-    internal static readonly Vector4 PopupBg = new(0.09f, 0.10f, 0.13f, 0.98f);
-    internal static readonly Vector4 Line = new(1f, 1f, 1f, 0.075f);
-    internal static readonly Vector4 Hover = new(1f, 1f, 1f, 0.06f);
-    internal static readonly Vector4 TextMain = new(0.93f, 0.94f, 0.97f, 1f);
-    internal static readonly Vector4 TextDim = new(0.60f, 0.63f, 0.71f, 1f);
-    internal static readonly Vector4 Success = new(0.43f, 0.88f, 0.62f, 1f);
-    internal static readonly Vector4 Danger = new(1f, 0.47f, 0.47f, 1f);
+    internal static readonly Vector4 WindowBg = Tip.Carbon;
+    internal static readonly Vector4 PanelBg = Tip.Carbon;
+    internal static readonly Vector4 InputBg = Tip.Mist with { W = 0.06f };
+    internal static readonly Vector4 InputBgHover = Tip.Mist with { W = 0.11f };
+    internal static readonly Vector4 PopupBg = Tip.Background;
+    internal static readonly Vector4 Line = Tip.Rule;
+    internal static readonly Vector4 Hover = Tip.Mist with { W = 0.07f };
+    internal static readonly Vector4 TextMain = Tip.Mist;
+    internal static readonly Vector4 TextDim = Tip.Graphite;
+    internal static readonly Vector4 Success = Tip.Graphite;
+    internal static readonly Vector4 Danger = Tip.Amber;
 
     internal static float S => ImGuiHelpers.GlobalScale;
     internal static uint Col(Vector4 color) => ImGui.GetColorU32(color);
@@ -141,28 +144,27 @@ internal static class Ui
         DrawIcon(drawList, icon, (min + max) / 2f, color);
 
     /// <summary>
-    /// Bouton icône identique à ceux de BetterChat : icône à taille native, fond arrondi au survol, teinté quand il est actif.
-    /// <paramref name="backdrop"/> pose un léger fond sombre derrière l'icône pour la détacher du décor.
+    /// Bouton icône à angles droits : icône grise au repos, léger fond au survol, et inversé (fond clair, icône sombre)
+    /// quand il est actif. <paramref name="backdrop"/> pose un fond sombre derrière l'icône pour la détacher du décor.
     /// </summary>
     internal static bool IconButton(string id, FontAwesomeIcon icon, float size, Vector4 accent, bool active = false,
                                     string? tip = null, float backdrop = 0f, bool brightIdle = false, float shift = 0f,
                                     float px = 0f)
     {
         var itemMin = ImGui.GetCursorScreenPos();
-        // Le fond et l'icône suivent le décalage demandé (centre visuel du texte voisin) ; la zone cliquable reste en place.
         var min = itemMin + new Vector2(0f, MathF.Round(shift));
         var max = min + new Vector2(size, size);
         var clicked = ImGui.InvisibleButton(id, new Vector2(size, size));
         var hovered = ImGui.IsItemHovered();
         var drawList = ImGui.GetWindowDrawList();
         if (backdrop > 0.001f)
-            drawList.AddRectFilled(min, max, Col(new Vector4(0f, 0f, 0f, backdrop)), 7f * S);
+            drawList.AddRectFilled(min, max, Col(new Vector4(0f, 0f, 0f, backdrop)));
         if (active)
-            drawList.AddRectFilled(min, max, Col(accent with { W = 0.20f }), 7f * S);
+            drawList.AddRectFilled(min, max, Col(Tip.Mist));
         else if (hovered)
-            drawList.AddRectFilled(min, max, Col(Hover), 7f * S);
+            drawList.AddRectFilled(min, max, Col(Hover));
         var idle = brightIdle ? Vector4.Lerp(TextDim, TextMain, 0.6f) : TextDim;
-        DrawIcon(drawList, icon, (min + max) / 2f, active ? accent with { W = 1f } : hovered ? TextMain : idle, px);
+        DrawIcon(drawList, icon, (min + max) / 2f, active ? Tip.Carbon : hovered ? TextMain : idle, px);
         if (hovered && tip != null)
             Tip.Show(tip);
         return clicked;
@@ -203,57 +205,64 @@ internal static class Ui
         return lo == 0 ? dots : text[..lo].TrimEnd() + dots;
     }
 
-    /// <summary>Interrupteur arrondi, comme dans les réglages de BetterChat.</summary>
+    /// <summary>
+    /// Interrupteur à angles droits, à la hauteur du texte : éteint, un cadre et un carré gris à gauche ; allumé, plein
+    /// clair avec un carré sombre à droite.
+    /// </summary>
     internal static bool Switch(string id, ref bool value, Vector4 accent)
     {
         var h = ImGui.GetFrameHeight();
-        var trackH = MathF.Round(h * 0.62f);
+        var trackH = MathF.Round(ImGui.GetTextLineHeight() * 0.62f);
         var size = new Vector2(MathF.Round(trackH * 1.8f), h);
         var min = ImGui.GetCursorScreenPos();
         var key = ImGui.GetID(id);
         var clicked = ImGui.InvisibleButton(id, size);
         if (clicked) value = !value;
         var hovered = ImGui.IsItemHovered();
-        var t = Animate(key, value ? 1f : 0f, 20f);
+        var t = Animate(key, value ? 1f : 0f, 22f);
         // Centré sur le centre visuel du libellé posé à côté par ImGui, pas sur le milieu de la case.
         var trackMin = new Vector2(min.X, MathF.Round(min.Y + (h - trackH) / 2f + Bias));
         var trackMax = trackMin + new Vector2(size.X, trackH);
-        var off = hovered ? new Vector4(0.29f, 0.30f, 0.36f, 1f) : new Vector4(0.23f, 0.24f, 0.29f, 1f);
         var drawList = ImGui.GetWindowDrawList();
-        var on = accent with { W = 1f };
-        drawList.AddRectFilled(trackMin, trackMax, Col(Vector4.Lerp(off, on, t)), trackH / 2f);
-        var radius = trackH / 2f - 2.5f * S;
-        var knobX = trackMin.X + trackH / 2f + (size.X - trackH) * t;
-        // Comme dans BetterChat : allumé, le rond prend une teinte qui tranche sur la piste (sombre sur une piste claire).
-        var knob = Vector4.Lerp(Vector4.One, Ink(on), t);
-        drawList.AddCircleFilled(new Vector2(knobX, (trackMin.Y + trackMax.Y) / 2f), radius, Col(knob), 24);
+        var inset = MathF.Max(2f, MathF.Round(2f * S));
+        var knob = trackH - inset * 2f;
+        if (t > 0.001f)
+            drawList.AddRectFilled(trackMin, trackMax, Col(Tip.Mist with { W = t }));
+        var frame = hovered ? Tip.Mist with { W = 0.75f } : Tip.Graphite with { W = 0.6f };
+        drawList.AddRect(trackMin, trackMax, Col(Vector4.Lerp(frame, Tip.Mist, t)), 0f, ImDrawFlags.None, 1f);
+        var knobX = MathF.Round(trackMin.X + inset + (size.X - inset * 2f - knob) * t);
+        var knobColor = Vector4.Lerp(frame, Tip.Carbon, t);
+        drawList.AddRectFilled(new Vector2(knobX, trackMin.Y + inset), new Vector2(knobX + knob, trackMin.Y + inset + knob), Col(knobColor));
         return clicked;
     }
 
-    /// <summary>Bouton en pilule : plein de la couleur d'accent, ou discret.</summary>
+    /// <summary>
+    /// Bouton à angles droits : plein clair avec texte sombre (principal), ou cerclé d'un filet (discret). Une action
+    /// risquée passe en ambre.
+    /// </summary>
     internal static bool Button(string id, string label, Vector4 accent, bool primary = false, bool danger = false, float? width = null)
     {
         var textSize = ImGui.CalcTextSize(label);
-        var size = new Vector2(width ?? textSize.X + 24f * S, ImGui.GetFrameHeight());
+        var size = new Vector2(width ?? MathF.Round(textSize.X + ImGui.GetFontSize() * 1.6f), ImGui.GetFrameHeight());
         var min = ImGui.GetCursorScreenPos();
         var max = min + size;
         var clicked = ImGui.InvisibleButton(id, size);
         var hovered = ImGui.IsItemHovered();
         var held = ImGui.IsItemActive();
         var drawList = ImGui.GetWindowDrawList();
-        Vector4 bg, fg;
-        if (primary)
+        var tone = danger ? Tip.Amber : Tip.Mist;
+        Vector4 fg;
+        if (primary || held)
         {
-            var a = accent with { W = 1f };
-            bg = held ? Vector4.Lerp(a, Vector4.Zero with { W = 1f }, 0.20f) : hovered ? Vector4.Lerp(a, Vector4.One, 0.12f) : a;
-            fg = Ink(a);
+            drawList.AddRectFilled(min, max, Col(tone with { W = held ? 0.80f : hovered ? 0.90f : 1f }));
+            fg = Tip.Carbon;
         }
         else
         {
-            bg = held ? accent with { W = 0.25f } : hovered ? InputBgHover : InputBg;
-            fg = danger && hovered ? Danger : TextMain;
+            if (hovered) drawList.AddRectFilled(min, max, Col(tone with { W = 0.08f }));
+            drawList.AddRect(min, max, Col(hovered ? tone with { W = 0.7f } : Line), 0f, ImDrawFlags.None, 1f);
+            fg = danger ? Tip.Amber : TextMain;
         }
-        drawList.AddRectFilled(min, max, Col(bg), size.Y / 2f);
         drawList.AddText(new Vector2(MathF.Round(min.X + (size.X - textSize.X) / 2f), MathF.Round(min.Y + (size.Y - textSize.Y) / 2f)), Col(fg), label);
         return clicked;
     }
@@ -284,5 +293,32 @@ internal static class Ui
         var start = -MathF.PI / 2f;
         drawList.PathArcTo(center, radius, start, start + MathF.Tau * Math.Clamp(progress, 0f, 1f), segments);
         drawList.PathStroke(Col(fill), ImDrawFlags.None, thickness);
+    }
+
+    /// <summary>
+    /// Case carrée d'un objectif, centrée sur un point : un cadre gris, rempli de bas en haut selon l'avancement, plein
+    /// clair une fois fait, ambre quand l'objectif attend une action.
+    /// </summary>
+    internal static void Mark(ImDrawListPtr drawList, Vector2 center, float size, float progress, bool done, bool alert, bool hovered)
+    {
+        var min = new Vector2(MathF.Round(center.X - size / 2f), MathF.Round(center.Y - size / 2f));
+        var max = min + new Vector2(MathF.Round(size));
+        if (done)
+        {
+            drawList.AddRectFilled(min, max, Col(Tip.Mist));
+            return;
+        }
+        if (alert)
+        {
+            drawList.AddRectFilled(min, max, Col(Tip.Amber));
+            return;
+        }
+        var fill = Math.Clamp(progress, 0f, 1f);
+        if (fill > 0f)
+        {
+            var top = MathF.Round(max.Y - (max.Y - min.Y) * fill);
+            drawList.AddRectFilled(new Vector2(min.X, top), max, Col(Tip.Mist with { W = 0.55f }));
+        }
+        drawList.AddRect(min, max, Col(hovered ? Tip.Mist : Tip.Graphite), 0f, ImDrawFlags.None, 1f);
     }
 }
