@@ -99,7 +99,7 @@ internal sealed class HudWindow : Window, IDisposable
                             .Push(ImGuiStyleVar.WindowMinSize, new Vector2(40f, 20f) * S)
                             .Push(ImGuiStyleVar.PopupRounding, 0f);
         windowColors = ImRaii.PushColor(ImGuiCol.WindowBg, WindowBg with { W = opacity })
-                             .Push(ImGuiCol.Border, Tip.Rule)
+                             .Push(ImGuiCol.Border, SettingsPanel.HudHighlighted ? Tip.Amber : Tip.Rule)
                              .Push(ImGuiCol.PopupBg, PopupBg)
                              .Push(ImGuiCol.ResizeGrip, Tip.Mist with { W = 0.06f })
                              .Push(ImGuiCol.ResizeGripHovered, Tip.Mist with { W = 0.4f })

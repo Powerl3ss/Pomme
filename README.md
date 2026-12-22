@@ -36,7 +36,7 @@ Par défaut, seul Apple Music (ou iTunes) est suivi. Dans les réglages, **Suivr
 
 ## Titre du personnage avec Honorific
 
-Avec [Honorific](https://github.com/Caraxi/Honorific) installé, l'option **Afficher la musique dans le titre** (réglages, rubrique Lecture) remplace le titre du personnage par le morceau en cours. Le titre habituel revient quand la musique s'arrête, ou dès la pause selon le réglage.
+Avec [Honorific](https://github.com/Caraxi/Honorific) installé, l'option **Musique dans le titre** (réglages, onglet Musique) remplace le titre du personnage par le morceau en cours. Le titre habituel revient quand la musique s'arrête, ou dès la pause selon le réglage.
 
 - « ♪ Titre · Artiste » quand le tout tient en 32 caractères, la limite de Honorific ; sinon le titre du morceau est raccourci avec « … » pour garder l'artiste, ou reste seul si l'artiste est trop long.
 - Au-dessus ou au-dessous du nom, en couleur ou non.
