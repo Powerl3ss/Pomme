@@ -101,7 +101,7 @@ public sealed class Plugin : IDalamudPlugin
         windows.AddWindow(settings);
         hasCommand = Commands.AddHandler(Command, new CommandInfo(OnCommand)
         {
-            HelpMessage = "Afficher ou masquer le HUD. « /pomme config » ouvre les réglages ; « /pomme pause », « /pomme suivant » et « /pomme precedent » commandent la lecture.",
+            HelpMessage = "Afficher ou masquer le HUD. « /pomme config » ouvre les réglages, « /pomme lock » verrouille la position ; « /pomme pause », « /pomme suivant » et « /pomme precedent » commandent la lecture.",
         });
         Pi.UiBuilder.Draw += windows.Draw;
         Pi.UiBuilder.OpenMainUi += ToggleHud;
@@ -128,6 +128,7 @@ public sealed class Plugin : IDalamudPlugin
             case "config":
             case "reglages":
             case "réglages":
+            case "settings":
                 ToggleSettings();
                 break;
             case "lock":
