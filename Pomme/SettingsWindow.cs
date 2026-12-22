@@ -286,12 +286,12 @@ internal sealed class SettingsWindow : Window, IDisposable
     {
         Section("HUD");
         Toggle("Afficher le HUD", "Aussi avec /pomme ou l'œil barré du HUD.", Cfg.HudVisible, v => Cfg.HudVisible = v);
-        Toggle("Verrouiller la position", "Le HUD ne se déplace plus et ne change plus de largeur. Aussi avec la punaise, au survol du HUD.",
+        Toggle("Verrouiller la position", "Le HUD ne se déplace plus et ne change plus de largeur. Aussi dans le menu « ⋯ », au survol du HUD.",
                Cfg.HudLocked, v => Cfg.HudLocked = v);
         using (ImRaii.Disabled(!Cfg.HudLocked))
             Toggle("Laisser passer les clics", "Une fois verrouillé, le HUD ignore la souris. Déverrouillage ici ou avec /pomme lock.",
                    Cfg.HudClickThrough, v => Cfg.HudClickThrough = v);
-        Toggle("Replier le HUD", "Une seule ligne, avec le titre écouté. Aussi avec le chevron, au survol du HUD.",
+        Toggle("Replier le HUD", "Une seule ligne, avec le titre écouté. Aussi dans le menu « ⋯ », au survol du HUD.",
                Cfg.HudCollapsed, v => Cfg.HudCollapsed = v);
         if (Button("##replacer", "Replacer le HUD", Accent)) plugin.ResetHudPosition();
         ImGui.SameLine();

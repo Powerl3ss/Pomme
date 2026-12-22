@@ -14,8 +14,8 @@ namespace Pomme;
 
 /// <summary>
 /// Le titre en cours, posé sur l'écran : la pochette collée au coin, le titre et l'artiste à côté, la progression sur
-/// toute la largeur, puis trois cases de commande. Les boutons du HUD (réglages, masquer, verrou, repli) n'apparaissent
-/// qu'au survol. La hauteur suit le contenu, la largeur se règle avec la poignée en bas à droite.
+/// toute la largeur, puis trois cases de commande. Les boutons du HUD tiennent dans une case « ⋯ », visible
+/// au survol. La hauteur suit le contenu, la largeur se règle avec la poignée en bas à droite.
 /// </summary>
 internal sealed class HudWindow : Window, IDisposable
 {
@@ -34,6 +34,7 @@ internal sealed class HudWindow : Window, IDisposable
     private IDisposable? windowStyle;
     private IDisposable? windowColors;
 
+    private readonly HudTools tools = new();
     private float measured; // hauteur du contenu à l'image précédente, sans l'échelle de l'interface
     private bool resetPosition;
 
@@ -76,6 +77,7 @@ internal sealed class HudWindow : Window, IDisposable
         var home = viewport.Pos + new Vector2(viewport.Size.X - 360f * S, viewport.Size.Y * 0.62f);
         ImGui.SetNextWindowPos(home, resetPosition ? ImGuiCond.Always : ImGuiCond.FirstUseEver);
         resetPosition = false;
+        tools.ApplyMove();
 
         Flags = BaseFlags;
         if (Cfg.HudLocked)
@@ -135,6 +137,7 @@ internal sealed class HudWindow : Window, IDisposable
         var handle = Font();
         using (handle != null ? handle.Push() : null)
         {
+            tools.Update();
             var y = Cfg.HudCollapsed ? DrawCollapsed(np) : DrawBody(np);
             DrawTools();
             measured = MathF.Ceiling(y / S);
@@ -192,50 +195,15 @@ internal sealed class HudWindow : Window, IDisposable
     /// <summary>Le contour du HUD occupe un pixel sur chaque bord : le contenu commence juste à l'intérieur.</summary>
     private float Edge => Cfg.HudBorder ? 1f : 0f;
 
-    private static float ToolCell => MathF.Round(ImGui.GetTextLineHeight() + U(14f));
-
     /// <summary>Même taille d'icône que dans l'en-tête des autres plugins.</summary>
     private static float IconPx => MathF.Round(NativeIconPx() * IconScale * ImGui.GetFontSize() / 16f);
 
-    /// <summary>
-    /// Réglages, masquer, verrou et repli : des cases en haut à droite, qui n'apparaissent que quand la souris est sur
-    /// le HUD. Au repos, il ne reste que la musique.
-    /// </summary>
-    private void DrawTools()
-    {
-        var over = ImGui.IsWindowHovered(ImGuiHoveredFlags.AllowWhenBlockedByActiveItem);
-        var reveal = Animate(ImGui.GetID("##boutonsHud"), over ? 1f : 0f, 18f);
-        if (reveal < 0.02f) return;
-
-        using var alpha = ImRaii.PushStyle(ImGuiStyleVar.Alpha, reveal * ImGui.GetStyle().Alpha);
-        var drawList = ImGui.GetWindowDrawList();
-        var origin = ImGui.GetWindowPos();
-        var width = ImGui.GetWindowSize().X;
-        var b = Edge;
-        var cell = ToolCell;
-        var left = width - b - cell * 4f - 4f;
-        var rule = Col(Tip.Rule);
-
-        // Fond plein : les cases passent devant la fin du titre.
-        drawList.AddRectFilled(origin + new Vector2(left, b), origin + new Vector2(width - b, b + cell), Col(Tip.Carbon));
-        var x = width - b - cell;
-        void Tool(string id, FontAwesomeIcon icon, bool active, Action action)
-        {
-            ImGui.SetCursorPos(new Vector2(x, b));
-            if (IconButton(id, icon, cell, Accent, active, px: IconPx))
-                action();
-            drawList.AddRectFilled(origin + new Vector2(x - 1f, b), origin + new Vector2(x, b + cell), rule);
-            x -= cell + 1f;
-        }
-
-        Tool("##reglages", FontAwesomeIcon.Cog, false, plugin.ToggleSettings);
-        Tool("##masquer", FontAwesomeIcon.EyeSlash, false, plugin.ToggleHud);
-        Tool("##verrou", FontAwesomeIcon.Thumbtack, Cfg.HudLocked, () => { Cfg.HudLocked = !Cfg.HudLocked; plugin.Save(); });
-        Tool("##repli", Cfg.HudCollapsed ? FontAwesomeIcon.ChevronDown : FontAwesomeIcon.ChevronUp, false,
-             () => { Cfg.HudCollapsed = !Cfg.HudCollapsed; plugin.Save(); });
-        if (!Cfg.HudCollapsed)
-            drawList.AddRectFilled(origin + new Vector2(left, b + cell), origin + new Vector2(width - b, b + cell + 1f), rule);
-    }
+    /// <summary>La case « ⋯ » et son menu, dans le coin en haut à droite.</summary>
+    private void DrawTools() =>
+        tools.Draw(Edge, Cfg.HudCollapsed, Cfg.HudLocked,
+            () => { Cfg.HudCollapsed = !Cfg.HudCollapsed; plugin.Save(); },
+            () => { Cfg.HudLocked = !Cfg.HudLocked; plugin.Save(); },
+            plugin.ToggleHud, plugin.ToggleSettings);
 
     // ------------------------------------------------------------ Contenu
 
@@ -243,9 +211,10 @@ internal sealed class HudWindow : Window, IDisposable
     private float DrawCollapsed(NowPlaying np)
     {
         var width = ImGui.GetWindowSize().X;
-        var h = ToolCell;
+        var h = HudTools.Bar;
+        var reserve = tools.Reserve(Edge, Edge);
         var text = np.HasTrack ? Plugin.Line(np) : Message(np);
-        DrawLine(ImGui.GetWindowDrawList(), ImGui.GetWindowPos(), Inner, Edge + MathF.Round(h / 2f - CapMiddle()), width - Inner * 2f,
+        DrawLine(ImGui.GetWindowDrawList(), ImGui.GetWindowPos(), Inner, Edge + MathF.Round(h / 2f - CapMiddle()), width - reserve - Inner * 2f,
                  text, np.HasTrack ? TextMain : TextDim, Outline);
         return Edge * 2f + h;
     }
@@ -276,7 +245,8 @@ internal sealed class HudWindow : Window, IDisposable
         var textW = width - textX - Inner;
         if (!np.HasTrack)
         {
-            DrawLine(drawList, origin, textX, b + MathF.Round(art / 2f - CapMiddle()), textW, Message(np), TextDim, outline);
+            var my = b + MathF.Round(art / 2f - CapMiddle());
+            DrawLine(drawList, origin, textX, my, textW - tools.Reserve(my, b), Message(np), TextDim, outline);
             return b * 2f + art;
         }
 
@@ -286,9 +256,9 @@ internal sealed class HudWindow : Window, IDisposable
         var gap = U(2f);
         var blockH = second.Length > 0 ? lineH * 2f + gap : lineH;
         var ty = b + MathF.Round(MathF.Max(0f, (art - blockH) / 2f));
-        DrawLine(drawList, origin, textX, ty, textW, np.Title.Length > 0 ? np.Title : "Sans titre", TextMain, outline);
+        DrawLine(drawList, origin, textX, ty, textW - tools.Reserve(ty, b), np.Title.Length > 0 ? np.Title : "Sans titre", TextMain, outline);
         if (second.Length > 0)
-            DrawLine(drawList, origin, textX, ty + lineH + gap, textW, second, TextDim, outline, true);
+            DrawLine(drawList, origin, textX, ty + lineH + gap, textW - tools.Reserve(ty + lineH + gap, b), second, TextDim, outline, true);
 
         var y = b + art;
         if (Cfg.ShowProgress && np.Duration > TimeSpan.Zero)
