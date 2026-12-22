@@ -95,15 +95,15 @@ internal sealed class SettingsWindow(Plugin plugin) : HudSettings("Pomme", plugi
         if (!Block(P(68f), out var min, out var width)) return;
         var max = min + new Vector2(width, P(68f));
         var np = plugin.Watcher.Current;
-        var text = np.HasTrack ? HonorificBridge.Title(np, Cfg.HonorificArtist) : HonorificBridge.Note + "Titre du morceau · Artiste";
+        var text = np.HasTrack ? HonorificBridge.Title(np, Cfg.HonorificArtist) : TrackText.Note + "Titre du morceau · Artiste";
         var drawList = ImGui.GetWindowDrawList();
-        drawList.AddRectFilled(min, max, Col(new Vector4(0.03f, 0.035f, 0.05f, 1f)));
+        drawList.AddRectFilled(min, max, Col(Tip.Carbon));
         using var font = Tip.Fonts.Push(true, P(20f));
         var size = ImGui.CalcTextSize(text);
         var pad = new Vector2((width - size.X) / 2f, (max.Y - min.Y - size.Y) / 2f);
 
-        var letters = Cfg.HonorificColored ? new Vector4(Cfg.HonorificColor, 1f) : new Vector4(0.96f, 0.96f, 0.93f, 1f);
-        var glowDefault = new Vector4(0.10f, 0.10f, 0.12f, 1f);
+        var letters = Cfg.HonorificColored ? new Vector4(Cfg.HonorificColor, 1f) : Tip.Mist;
+        var glowDefault = Tip.Shadow;
         var ms = ImGui.GetTime() * 1000d;
         var x = min.X + pad.X;
         var y = MathF.Round(min.Y + pad.Y);

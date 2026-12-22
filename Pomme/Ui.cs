@@ -15,15 +15,12 @@ namespace Pomme;
 internal static class Ui
 {
     internal static readonly Vector4 WindowBg = Tip.Carbon;
-    internal static readonly Vector4 PanelBg = Tip.Carbon;
     internal static readonly Vector4 InputBg = Tip.Mist with { W = 0.06f };
-    internal static readonly Vector4 InputBgHover = Tip.Mist with { W = 0.11f };
     internal static readonly Vector4 PopupBg = Tip.Background;
     internal static readonly Vector4 Line = Tip.Rule;
     internal static readonly Vector4 Hover = Tip.RowHover;
     internal static readonly Vector4 TextMain = Tip.Mist;
     internal static readonly Vector4 TextDim = Tip.Graphite;
-    internal static readonly Vector4 Success = Tip.Graphite;
     internal static readonly Vector4 Danger = Tip.Amber;
 
     internal static float S => ImGuiHelpers.GlobalScale;
@@ -135,14 +132,6 @@ internal static class Ui
         }
     }
 
-    /// <summary>Une icône centrée sur un point, à une taille proportionnelle au texte courant.</summary>
-    internal static void Icon(ImDrawListPtr drawList, FontAwesomeIcon icon, Vector2 center, Vector4 color, float scale = 0.8f) =>
-        DrawIcon(drawList, icon, center, color, ImGui.GetFontSize() * scale);
-
-    /// <summary>Icône à la taille native, comme dans BetterChat, dessin centré dans le rectangle.</summary>
-    internal static void IconCentered(ImDrawListPtr drawList, FontAwesomeIcon icon, Vector2 min, Vector2 max, Vector4 color) =>
-        DrawIcon(drawList, icon, (min + max) / 2f, color);
-
     /// <summary>
     /// Bouton icône à angles droits : icône grise au repos, léger fond au survol, et inversé (fond clair, icône sombre)
     /// quand il est actif. <paramref name="backdrop"/> pose un fond sombre derrière l'icône pour la détacher du décor.
@@ -158,7 +147,7 @@ internal static class Ui
         var hovered = ImGui.IsItemHovered();
         var drawList = ImGui.GetWindowDrawList();
         if (backdrop > 0.001f)
-            drawList.AddRectFilled(min, max, Col(new Vector4(0f, 0f, 0f, backdrop)));
+            drawList.AddRectFilled(min, max, Col(Tip.Shadow with { W = backdrop }));
         if (active)
             drawList.AddRectFilled(min, max, Col(Tip.Mist));
         else if (hovered)
@@ -173,10 +162,15 @@ internal static class Ui
     /// <summary>Texte avec un contour sombre : il reste lisible sur le décor quand le fond est transparent.</summary>
     internal static void Text(ImDrawListPtr drawList, Vector2 pos, Vector4 color, string text, float outline)
     {
-        pos = new Vector2(MathF.Round(pos.X), MathF.Round(pos.Y));
+        Outlined(drawList, new Vector2(MathF.Round(pos.X), MathF.Round(pos.Y)), color, text, outline);
+    }
+
+    /// <summary>Le même texte, exactement à la position donnée.</summary>
+    internal static void Outlined(ImDrawListPtr drawList, Vector2 pos, Vector4 color, string text, float outline)
+    {
         if (outline > 0.01f)
         {
-            var shadow = Col(new Vector4(0f, 0f, 0f, Math.Clamp(outline, 0f, 1f) * color.W));
+            var shadow = Col(Tip.Shadow with { W = Math.Clamp(outline, 0f, 1f) * color.W });
             var o = MathF.Max(1f, MathF.Round(S));
             drawList.AddText(pos + new Vector2(-o, 0f), shadow, text);
             drawList.AddText(pos + new Vector2(o, 0f), shadow, text);
@@ -267,13 +261,6 @@ internal static class Ui
         return clicked;
     }
 
-    /// <summary>Texte sombre sur une couleur claire, clair sur une couleur sombre.</summary>
-    internal static Vector4 Ink(Vector4 background)
-    {
-        var luminance = 0.2126f * background.X + 0.7152f * background.Y + 0.0722f * background.Z;
-        return luminance > 0.55f ? new Vector4(0.07f, 0.06f, 0.10f, 1f) : Vector4.One;
-    }
-
     /// <summary>
     /// Étiquette d'alerte : fond ambre plein, texte sombre, calée à droite sur <paramref name="right"/> et centrée en
     /// hauteur sur <paramref name="axis"/>, avec la police active. Renvoie sa largeur.
@@ -296,18 +283,6 @@ internal static class Ui
         drawList.PathLineTo(center + new Vector2(-0.15f, 0.36f) * size);
         drawList.PathLineTo(center + new Vector2(0.52f, -0.34f) * size);
         drawList.PathStroke(Col(color), ImDrawFlags.None, thickness);
-    }
-
-    /// <summary>Anneau de progression : la piste complète, puis la part accomplie dans la couleur d'accent.</summary>
-    internal static void Ring(ImDrawListPtr drawList, Vector2 center, float radius, float progress, Vector4 track, Vector4 fill, float thickness)
-    {
-        const int segments = 40;
-        drawList.PathArcTo(center, radius, 0f, MathF.Tau, segments);
-        drawList.PathStroke(Col(track), ImDrawFlags.Closed, thickness);
-        if (progress <= 0f) return;
-        var start = -MathF.PI / 2f;
-        drawList.PathArcTo(center, radius, start, start + MathF.Tau * Math.Clamp(progress, 0f, 1f), segments);
-        drawList.PathStroke(Col(fill), ImDrawFlags.None, thickness);
     }
 
     /// <summary>

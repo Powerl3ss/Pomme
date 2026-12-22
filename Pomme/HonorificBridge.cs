@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using System.Text.Json;
 using Dalamud.Plugin.Ipc;
 
@@ -12,7 +11,6 @@ namespace Pomme;
 /// </summary>
 internal sealed class HonorificBridge : IDisposable
 {
-    internal const int MaxLength = 32;
     private const int LocalPlayer = 0; // le personnage du joueur est le premier objet de la table
 
     private readonly Plugin plugin;
@@ -133,30 +131,8 @@ internal sealed class HonorificBridge : IDisposable
         Current = "";
     }
 
-    /// <summary>Note placée devant le titre, séparée par une espace.</summary>
-    internal const string Note = "\u266A ";
-
-    /// <summary>
-    /// « ♪ Titre · Artiste » en 32 caractères au plus, note comprise. Si c'est trop long, le titre du morceau est
-    /// raccourci pour laisser la place à l'artiste ; un artiste trop long pour ça laisse le titre seul.
-    /// </summary>
-    internal static string Title(NowPlaying np, bool withArtist)
-    {
-        const int room = MaxLength - 2; // la note et son espace
-        var title = Clean(np.Title.Length > 0 ? np.Title : np.Artist);
-        var artist = Clean(np.Artist);
-        if (withArtist && artist.Length > 0 && np.Title.Length > 0)
-        {
-            var full = $"{title} · {artist}";
-            if (full.Length <= room) return Note + full;
-            // Au moins 10 caractères du morceau, plus « … · » et l'artiste.
-            var keep = room - artist.Length - 4;
-            if (keep >= 10) return $"{Note}{title[..keep].TrimEnd()}… · {artist}";
-        }
-        return Note + (title.Length <= room ? title : title[..(room - 1)].TrimEnd() + "…");
-    }
-
-    private static string Clean(string text) => new string(text.Where(c => !char.IsControl(c)).ToArray()).Trim();
+    /// <summary>Le titre du personnage pour ce morceau : voir <see cref="TrackText.Title"/>.</summary>
+    internal static string Title(NowPlaying np, bool withArtist) => TrackText.Title(np.Title, np.Artist, withArtist);
 
     public void Dispose()
     {

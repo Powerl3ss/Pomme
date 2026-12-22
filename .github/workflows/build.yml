@@ -36,12 +36,26 @@ jobs:
           "version=$v" >> $env:GITHUB_OUTPUT
           "tag=$tag" >> $env:GITHUB_OUTPUT
           "release=$($release.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          # La release peut exister sans que repo.json ait suivi (coupure réseau) : relancer le workflow rattrape l'oubli.
+          $listed = @(Get-Content .\repo.json -Raw -ErrorAction SilentlyContinue | ConvertFrom-Json)[0].AssemblyVersion
+          $publish = $isMain -and ($listed -ne "$v.0")
+          "publish=$($publish.ToString().ToLower())" >> $env:GITHUB_OUTPUT
           Write-Host "Version $v | publication : $release"
+
+      # Les fichiers communs à tous les plugins doivent être identiques à ceux de Powerl3ssPlugins/communs.
+      - name: Vérifier les fichiers communs
+        shell: pwsh
+        run: |
+          git clone --quiet --depth 1 https://github.com/Powerl3ss/Powerl3ssPlugins "$env:RUNNER_TEMP/commun"
+          python "$env:RUNNER_TEMP/commun/communs/verifier.py" .
+
+      - name: Tester la logique
+        run: dotnet run --project Tests -c Release
 
       - name: Préparer Dalamud
         shell: pwsh
         run: |
-          Invoke-WebRequest https://goatcorp.github.io/dalamud-distrib/latest.zip -OutFile latest.zip
+          Invoke-WebRequest https://goatcorp.github.io/dalamud-distrib/latest.zip -OutFile latest.zip -MaximumRetryCount 5 -RetryIntervalSec 5
           Expand-Archive latest.zip "$env:APPDATA\XIVLauncher\addon\Hooks\dev" -Force
 
       - name: Compiler et vérifier le paquet
@@ -82,12 +96,21 @@ jobs:
           make_latest: true
 
       - name: Mettre à jour repo.json
-        if: steps.version.outputs.release == 'true'
+        if: steps.version.outputs.publish == 'true'
         shell: pwsh
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch origin main
+          # Une coupure réseau ne doit pas laisser une version hors du catalogue : jusqu'à cinq essais.
+          function Retry([scriptblock]$action) {
+            foreach ($i in 1..5) {
+              & $action
+              if ($LASTEXITCODE -eq 0) { return }
+              Start-Sleep -Seconds (5 * $i)
+            }
+            throw 'Toujours en echec apres 5 essais.'
+          }
+          Retry { git fetch origin main }
           git checkout -B main origin/main
 
           $manifest = Get-Content (Join-Path "${{ steps.package.outputs.dir }}" Pomme.json) -Raw | ConvertFrom-Json
@@ -103,11 +126,11 @@ jobs:
 
           git add repo.json
           git commit -m "Update repo.json for ${{ steps.version.outputs.tag }} [skip ci]"
-          git push origin main
+          Retry { git pull --rebase origin main; git push origin main }
 
       # Un échec ici n'annule pas la publication : le passage planifié du dépôt commun prend le relais.
       - name: Prévenir le dépôt commun
-        if: steps.version.outputs.release == 'true'
+        if: steps.version.outputs.publish == 'true'
         shell: pwsh
         env:
           GH_TOKEN: ${{ secrets.PLUGINS_REPO_TOKEN }}

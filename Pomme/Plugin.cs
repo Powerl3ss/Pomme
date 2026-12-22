@@ -1,7 +1,6 @@
 using System;
 using System.Numerics;
 using Dalamud.Configuration;
-using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Game.Command;
 using Dalamud.Game.Gui.Dtr;
 using Dalamud.Game.Text.SeStringHandling;
@@ -57,7 +56,6 @@ public sealed class Configuration : IPluginConfiguration
     public bool SharedLook { get; set; }
     public long LookStamp { get; set; } // date du dernier changement, pour que le plus récent gagne
 
-    public Vector4 AccentColor { get; set; } = new(0.30f, 0.65f, 1.00f, 1.00f);
 }
 
 public sealed class Plugin : IDalamudPlugin
@@ -135,6 +133,7 @@ public sealed class Plugin : IDalamudPlugin
             case "verrou":
                 Config.HudLocked = !Config.HudLocked;
                 Save();
+                Common.Locked(Chat, "Pomme", Config.HudLocked);
                 break;
             case "pause":
             case "play":
@@ -150,8 +149,11 @@ public sealed class Plugin : IDalamudPlugin
             case "prev":
                 Watcher.Send(MediaCommand.Previous);
                 break;
-            default:
+            case "":
                 ToggleHud();
+                break;
+            default:
+                Common.Unknown(Chat, "Pomme", command, args, "config", "lock", "pause", "suivant", "precedent");
                 break;
         }
     }
@@ -197,20 +199,9 @@ public sealed class Plugin : IDalamudPlugin
         if (!dtr.Shown) dtr.Shown = true;
     }
 
-    /// <summary>Écran de chargement ou cinématique : le HUD s'efface comme le reste de l'interface du jeu.</summary>
-    internal static bool HiddenByGame =>
-        Condition[ConditionFlag.OccupiedInCutSceneEvent] ||
-        Condition[ConditionFlag.WatchingCutscene] ||
-        Condition[ConditionFlag.WatchingCutscene78] ||
-        Condition[ConditionFlag.BetweenAreas] ||
-        Condition[ConditionFlag.BetweenAreas51];
-
-    internal static bool InCombat => Condition[ConditionFlag.InCombat];
-
-    internal static bool InDuty =>
-        Condition[ConditionFlag.BoundByDuty] ||
-        Condition[ConditionFlag.BoundByDuty56] ||
-        Condition[ConditionFlag.BoundByDuty95];
+    internal static bool HiddenByGame => Common.HiddenByGame(Condition);
+    internal static bool InCombat => Common.InCombat(Condition);
+    internal static bool InDuty => Common.InDuty(Condition);
 
     public void Dispose()
     {

@@ -117,9 +117,6 @@ internal sealed class HudWindow : Window, IDisposable
     /// <summary>Inter normale à la taille choisie : le texte du HUD et de ses infobulles.</summary>
     private IFontHandle? Font() => Tip.Fonts.Get(true, MathF.Round(Math.Clamp(Cfg.FontSize, 12f, 26f)));
 
-    /// <summary>Taille des icônes de l'en-tête et des commandes de lecture : 90 % de leur taille native, la même dans tous les plugins.</summary>
-    private const float IconScale = 0.9f;
-
     /// <summary>Intensité du contour du texte, réglée par le joueur comme dans BetterChat.</summary>
     private float Outline => Cfg.TextOutline ? Math.Clamp(Cfg.OutlineStrength, 0f, 1f) : 0f;
 
@@ -196,7 +193,7 @@ internal sealed class HudWindow : Window, IDisposable
     private float Edge => Cfg.HudBorder ? 1f : 0f;
 
     /// <summary>Même taille d'icône que dans l'en-tête des autres plugins.</summary>
-    private static float IconPx => MathF.Round(NativeIconPx() * IconScale * ImGui.GetFontSize() / 16f);
+    private static float IconPx => Tip.HeaderIconPx;
 
     /// <summary>La case « ⋯ » et son menu, dans le coin en haut à droite.</summary>
     private void DrawTools() =>
@@ -317,7 +314,7 @@ internal sealed class HudWindow : Window, IDisposable
                 drawList.AddRectFilled(new Vector2(mx - 1f, min.Y - U(3f)), new Vector2(mx + 1f, max.Y), Col(TextMain));
                 if (clicked) plugin.Watcher.Send(MediaCommand.Seek, shown);
             }
-            Tip.Show($"{Clock(shown)} / {Clock(np.Duration)}");
+            Tip.Show($"{TrackText.Clock(shown)} / {TrackText.Clock(np.Duration)}");
         }
         return y + h;
     }
@@ -365,11 +362,4 @@ internal sealed class HudWindow : Window, IDisposable
         PlayState.Stopped => "Aucun titre en cours",
         _ => Cfg.AppleOnly ? "Apple Music n'est pas ouvert" : "Aucun lecteur ouvert",
     };
-
-    /// <summary>Durée au format 3:07, ou 1:02:07 au-delà d'une heure.</summary>
-    internal static string Clock(TimeSpan t)
-    {
-        if (t < TimeSpan.Zero) t = TimeSpan.Zero;
-        return t.TotalHours >= 1 ? $"{(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}" : $"{t.Minutes}:{t.Seconds:00}";
-    }
 }
