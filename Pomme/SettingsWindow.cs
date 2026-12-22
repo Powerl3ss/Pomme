@@ -89,7 +89,7 @@ internal sealed class SettingsWindow : Window, IDisposable
     public override void Draw()
     {
         // Le contenu des rubriques est en Inter fine, comme le HUD ; la roue garde ses propres polices.
-        using (Tip.Fonts.Push(false, ImGui.GetFontSize()))
+        using (Tip.Fonts.Push(true, ImGui.GetFontSize()))
             if (!dial.Draw("Pomme", section, S, Accent, i => section = i, DrawSection))
                 IsOpen = false;
     }

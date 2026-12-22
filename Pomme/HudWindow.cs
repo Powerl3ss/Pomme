@@ -112,8 +112,8 @@ internal sealed class HudWindow : Window, IDisposable
         windowStyle = null;
     }
 
-    /// <summary>Inter fine à la taille choisie : le texte du HUD et de ses infobulles.</summary>
-    private IFontHandle? Font() => Tip.Fonts.Get(false, MathF.Round(Math.Clamp(Cfg.FontSize, 12f, 26f)));
+    /// <summary>Inter normale à la taille choisie : le texte du HUD et de ses infobulles.</summary>
+    private IFontHandle? Font() => Tip.Fonts.Get(true, MathF.Round(Math.Clamp(Cfg.FontSize, 12f, 26f)));
 
     /// <summary>Taille des icônes de l'en-tête et des commandes de lecture : 90 % de leur taille native, la même dans tous les plugins.</summary>
     private const float IconScale = 0.9f;
@@ -292,12 +292,12 @@ internal sealed class HudWindow : Window, IDisposable
         if (np.Artist.Length > 0)
         {
             ty += lineH + gap;
-            DrawLine(drawList, origin, textX, ty, textW, np.Artist, Vector4.Lerp(TextDim, TextMain, 0.35f), outline);
+            DrawLine(drawList, origin, textX, ty, textW, np.Artist, Vector4.Lerp(TextDim, TextMain, 0.35f), outline, true);
         }
         if (album.Length > 0)
         {
             ty += lineH + gap;
-            DrawLine(drawList, origin, textX, ty, textW, album, TextDim, outline);
+            DrawLine(drawList, origin, textX, ty, textW, album, TextDim, outline, true);
         }
         y += art;
 
@@ -320,8 +320,9 @@ internal sealed class HudWindow : Window, IDisposable
         return y;
     }
 
-    private static void DrawLine(ImDrawListPtr drawList, Vector2 origin, float x, float y, float width, string text, Vector4 color, float outline)
+    private static void DrawLine(ImDrawListPtr drawList, Vector2 origin, float x, float y, float width, string text, Vector4 color, float outline, bool light = false)
     {
+        using var font = light ? Tip.Fonts.Push(false, ImGui.GetFontSize()) : null;
         var shown = Fit(text, width);
         Text(drawList, origin + new Vector2(x - InkLeft(shown), y), color, shown, outline);
     }
@@ -377,6 +378,7 @@ internal sealed class HudWindow : Window, IDisposable
 
         if (times)
         {
+            using var font = Tip.Fonts.Push(false, ImGui.GetFontSize());
             var textY = MathF.Round(axis - CapMiddle());
             var elapsed = Clock(position);
             Text(drawList, origin + new Vector2(Inner - InkLeft(elapsed), textY), TextDim, elapsed, outline);

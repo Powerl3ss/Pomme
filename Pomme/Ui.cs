@@ -20,7 +20,7 @@ internal static class Ui
     internal static readonly Vector4 InputBgHover = Tip.Mist with { W = 0.11f };
     internal static readonly Vector4 PopupBg = Tip.Background;
     internal static readonly Vector4 Line = Tip.Rule;
-    internal static readonly Vector4 Hover = Tip.Mist with { W = 0.07f };
+    internal static readonly Vector4 Hover = Tip.RowHover;
     internal static readonly Vector4 TextMain = Tip.Mist;
     internal static readonly Vector4 TextDim = Tip.Graphite;
     internal static readonly Vector4 Success = Tip.Graphite;
@@ -272,6 +272,21 @@ internal static class Ui
     {
         var luminance = 0.2126f * background.X + 0.7152f * background.Y + 0.0722f * background.Z;
         return luminance > 0.55f ? new Vector4(0.07f, 0.06f, 0.10f, 1f) : Vector4.One;
+    }
+
+    /// <summary>
+    /// Étiquette d'alerte : fond ambre plein, texte sombre, calée à droite sur <paramref name="right"/> et centrée en
+    /// hauteur sur <paramref name="axis"/>, avec la police active. Renvoie sa largeur.
+    /// </summary>
+    internal static float AlertTag(ImDrawListPtr drawList, float right, float axis, string text)
+    {
+        var padX = Tip.U(5f);
+        var half = MathF.Round(CapHeight() / 2f + Tip.U(3f));
+        var width = MathF.Round(ImGui.CalcTextSize(text).X + padX * 2f);
+        var min = new Vector2(MathF.Round(right - width), MathF.Round(axis) - half);
+        drawList.AddRectFilled(min, new Vector2(min.X + width, MathF.Round(axis) + half), Col(Tip.Amber));
+        drawList.AddText(new Vector2(min.X + padX, MathF.Round(axis - CapMiddle())), Col(Tip.Carbon), text);
+        return width;
     }
 
     /// <summary>Coche dessinée à la main, centrée sur un point.</summary>
