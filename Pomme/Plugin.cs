@@ -12,8 +12,13 @@ using Dalamud.Plugin.Services;
 namespace Pomme;
 
 [Serializable]
-public sealed class Configuration : IPluginConfiguration
+public sealed class Configuration : IPluginConfiguration, IThemeConfig
 {
+    // --- Thème (voir ThemeLink) ---
+    public string ThemeName { get; set; } = "Carbone";
+    public bool ThemeAlone { get; set; }
+    public long ThemeStamp { get; set; }
+
     public int Version { get; set; } = 1;
 
     // --- Lecture ---
@@ -60,6 +65,7 @@ public sealed class Configuration : IPluginConfiguration
 
 public sealed class Plugin : IDalamudPlugin
 {
+    private readonly ThemeLink theme;
     [PluginService] internal static IDalamudPluginInterface Pi { get; private set; } = null!;
     [PluginService] internal static ICommandManager Commands { get; private set; } = null!;
     [PluginService] internal static IFramework Framework { get; private set; } = null!;
@@ -92,6 +98,7 @@ public sealed class Plugin : IDalamudPlugin
         Honorific = new HonorificBridge(this);
         // Infobulles et menus au style commun de BetterChat, teintés de la couleur d'accent.
         Tip.Fonts.Init(Pi.UiBuilder.FontAtlas);
+        theme = new ThemeLink(Pi, Config, Save);
         Look = new SharedLook(Pi, Config, Save);
         hud = new HudWindow(this);
         settings = new SettingsWindow(this);
@@ -205,6 +212,7 @@ public sealed class Plugin : IDalamudPlugin
 
     public void Dispose()
     {
+        theme.Dispose();
         Tip.Fonts.Dispose();
         Framework.Update -= Update;
         Pi.UiBuilder.Draw -= windows.Draw;

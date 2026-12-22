@@ -31,6 +31,7 @@ internal abstract class HudSettings(string name, Plugin plugin) : SettingsPanel(
 
     protected void LookRows()
     {
+        ThemeRows();
         var look = plugin.Look;
         Group("Tous les plugins");
         Toggle("Même apparence partout", "Un réglage changé ici change aussi dans DailyToDo, BigBrother, Pomme et BetterChat, s'ils sont installés.",

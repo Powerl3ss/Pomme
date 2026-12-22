@@ -94,12 +94,12 @@ internal sealed class HudWindow : Window, IDisposable
         var opacity = Math.Clamp(Cfg.HudOpacity, 0f, 1f);
         // Angles droits et filet d'un pixel : le HUD est une petite vitrine carbone posée sur le décor.
         windowStyle = ImRaii.PushStyle(ImGuiStyleVar.WindowPadding, Vector2.Zero)
-                            .Push(ImGuiStyleVar.WindowRounding, 0f)
+                            .Push(ImGuiStyleVar.WindowRounding, Tip.WindowRadius)
                             .Push(ImGuiStyleVar.WindowBorderSize, Cfg.HudBorder ? 1f : 0f)
                             .Push(ImGuiStyleVar.WindowMinSize, new Vector2(40f, 20f) * S)
-                            .Push(ImGuiStyleVar.PopupRounding, 0f);
+                            .Push(ImGuiStyleVar.PopupRounding, Tip.WindowRadius);
         windowColors = ImRaii.PushColor(ImGuiCol.WindowBg, WindowBg with { W = opacity })
-                             .Push(ImGuiCol.Border, SettingsPanel.HudHighlighted ? Tip.Amber : Tip.Rule)
+                             .Push(ImGuiCol.Border, SettingsPanel.HudHighlighted ? Tip.Mark : Tip.Rule)
                              .Push(ImGuiCol.PopupBg, PopupBg)
                              .Push(ImGuiCol.ResizeGrip, Tip.Mist with { W = 0.06f })
                              .Push(ImGuiCol.ResizeGripHovered, Tip.ThumbHover)
@@ -230,11 +230,19 @@ internal sealed class HudWindow : Window, IDisposable
         var artMin = origin + new Vector2(b, b);
         var artMax = artMin + new Vector2(art, art);
         if (np.HasTrack && cover != null)
-            drawList.AddImage(cover.Handle, artMin, artMax);
+        {
+            if (Tip.Soft)
+                drawList.AddImageRounded(cover.Handle, artMin, artMax, Vector2.Zero, Vector2.One, Col(Vector4.One), Tip.WindowRadius - 1f, Tip.Corners(artMin, artMax));
+            else
+                drawList.AddImage(cover.Handle, artMin, artMax);
+        }
         else
         {
-            drawList.AddRectFilled(artMin, artMax, Col(InputBg));
-            DrawIcon(drawList, FontAwesomeIcon.Music, (artMin + artMax) / 2f, TextDim, MathF.Round(art * 0.36f));
+            if (Tip.Soft)
+                EmptyCover(drawList, artMin, artMax);
+            else
+                drawList.AddRectFilled(artMin, artMax, Col(InputBg));
+            DrawIcon(drawList, FontAwesomeIcon.Music, (artMin + artMax) / 2f, Tip.Soft ? TextMain : TextDim, MathF.Round(art * 0.36f));
         }
 
         // Titre, puis artiste et album sur une ligne, centrés en hauteur sur la pochette.
@@ -271,6 +279,30 @@ internal sealed class HudWindow : Window, IDisposable
         return y + b;
     }
 
+    // Sans pochette, un dégradé violet, dessiné ligne par ligne pour suivre l'arrondi du coin.
+    private static readonly Vector4[] CoverShades =
+    {
+        new(0.64f, 0.40f, 1f, 1f), new(0.48f, 0.31f, 0.96f, 1f), new(0.32f, 0.19f, 0.72f, 1f), new(0.05f, 0.03f, 0.13f, 1f),
+    };
+
+    private static void EmptyCover(ImDrawListPtr drawList, Vector2 min, Vector2 max)
+    {
+        var corners = Tip.Corners(min, max);
+        var radius = Tip.WindowRadius - 1f;
+        var height = max.Y - min.Y;
+        for (var line = 0f; line < height; line++)
+        {
+            var place = line / height * (CoverShades.Length - 1);
+            var index = Math.Min((int)place, CoverShades.Length - 2);
+            var color = Vector4.Lerp(CoverShades[index], CoverShades[index + 1], place - index);
+            var fromTop = (corners & ImDrawFlags.RoundCornersTopLeft) != 0 ? radius - line - 0.5f : 0f;
+            var fromBottom = (corners & ImDrawFlags.RoundCornersBottomLeft) != 0 ? radius - (height - line - 0.5f) : 0f;
+            var depth = Math.Clamp(MathF.Max(fromTop, fromBottom), 0f, radius);
+            var cut = radius - MathF.Sqrt(radius * radius - depth * depth);
+            drawList.AddRectFilled(new Vector2(min.X + cut, min.Y + line), new Vector2(max.X, MathF.Min(min.Y + line + 1f, max.Y)), Col(color));
+        }
+    }
+
     private static void DrawLine(ImDrawListPtr drawList, Vector2 origin, float x, float y, float width, string text, Vector4 color, float outline, bool light = false)
     {
         using var font = light ? Tip.Fonts.Push(false, ImGui.GetFontSize()) : null;
@@ -300,7 +332,7 @@ internal sealed class HudWindow : Window, IDisposable
         var progress = (float)Math.Clamp(position.TotalSeconds / np.Duration.TotalSeconds, 0d, 1d);
         drawList.AddRectFilled(min, max, Col(Tip.Rule));
         if (progress > 0f)
-            drawList.AddRectFilled(min, new Vector2(MathF.Max(min.X + 1f, MathF.Round(min.X + barW * progress)), max.Y), Col(Tip.Mist));
+            drawList.AddRectFilled(min, new Vector2(MathF.Max(min.X + 1f, MathF.Round(min.X + barW * progress)), max.Y), Col(Tip.Gauge));
 
         if (hovered)
         {
@@ -349,9 +381,15 @@ internal sealed class HudWindow : Window, IDisposable
         var hovered = ImGui.IsItemHovered();
         var drawList = ImGui.GetWindowDrawList();
         if (main)
-            drawList.AddRectFilled(min, min + size, Col(hovered ? Vector4.Lerp(Tip.Mist, Tip.Carbon, 0.12f) : Tip.Mist));
+        {
+            // Avec des formes douces, un bouton au milieu de la case plutôt qu'une case pleine.
+            var half = Tip.Soft ? new Vector2(MathF.Round(MathF.Min(size.X, size.Y * 1.7f) / 2f), size.Y / 2f) : size / 2f;
+            var middle = min + size / 2f;
+            var from = Tip.Soft ? new Vector2(MathF.Round(middle.X) - half.X, min.Y) : min;
+            Tip.Cell(drawList, from, Tip.Soft ? from + half * 2f : min + size, hovered ? Vector4.Lerp(Tip.Mist, Tip.Carbon, 0.12f) : Tip.Mist);
+        }
         else if (hovered)
-            drawList.AddRectFilled(min, min + size, Col(Hover));
+            Tip.Cell(drawList, min, min + size, Hover);
         DrawIcon(drawList, icon, min + size / 2f, main ? Tip.Carbon : TextMain, IconPx);
         return clicked;
     }

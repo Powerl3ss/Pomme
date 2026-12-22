@@ -61,15 +61,16 @@ internal sealed class HudTools
             var max = min + new Vector2(Cell, Cell);
             var drawList = ImGui.GetWindowDrawList();
             // Un fond, pour qu'elle se voie aussi sur un HUD transparent.
-            drawList.AddRectFilled(min, max, Col(Tip.Background));
+            Tip.Cell(drawList, min, max, Tip.Background);
+            if (Tip.Soft) Tip.Cell(drawList, min, max, Hover);
             ImGui.SetCursorPos(new Vector2(x, edge));
             var clicked = ImGui.InvisibleButton("##outils", new Vector2(Cell, Cell));
             var open = ImGui.IsPopupOpen(Menu);
             var hovered = ImGui.IsItemHovered();
             if (open)
-                drawList.AddRectFilled(min, max, Col(Tip.Mist));
+                Tip.Cell(drawList, min, max, Tip.Mist);
             else if (hovered)
-                drawList.AddRectFilled(min, max, Col(Hover));
+                Tip.Cell(drawList, min, max, Hover);
             var ink = Col(open ? Tip.Carbon : hovered ? TextMain : Vector4.Lerp(TextDim, TextMain, 0.6f));
             var center = (min + max) / 2f;
             for (var i = -1; i <= 1; i++)
@@ -88,7 +89,7 @@ internal sealed class HudTools
                 moveTo = mouse - grab;
             }
             // Un filet à gauche et un dessous : en haut et à droite, le contour du HUD suffit.
-            var rule = Col(Tip.Rule);
+            var rule = Col(Tip.CellRule);
             var below = edge + Cell < hudSize.Y - 1.5f;
             drawList.AddRectFilled(new Vector2(min.X - 1f, min.Y), new Vector2(min.X, max.Y + (below ? 1f : 0f)), rule);
             if (below)
