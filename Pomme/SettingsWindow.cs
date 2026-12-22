@@ -286,12 +286,12 @@ internal sealed class SettingsWindow : Window, IDisposable
     {
         Section("HUD");
         Toggle("Afficher le HUD", "Aussi avec /pomme ou l'œil barré du HUD.", Cfg.HudVisible, v => Cfg.HudVisible = v);
-        Toggle("Verrouiller la position", "Le HUD ne se déplace plus et ne change plus de largeur. Aussi avec la punaise du HUD.",
+        Toggle("Verrouiller la position", "Le HUD ne se déplace plus et ne change plus de largeur. Aussi avec la punaise, au survol du HUD.",
                Cfg.HudLocked, v => Cfg.HudLocked = v);
         using (ImRaii.Disabled(!Cfg.HudLocked))
             Toggle("Laisser passer les clics", "Une fois verrouillé, le HUD ignore la souris. Déverrouillage ici ou avec /pomme lock.",
                    Cfg.HudClickThrough, v => Cfg.HudClickThrough = v);
-        Toggle("Replier le HUD", "Seul l'en-tête reste, avec le titre écouté. Aussi avec le chevron du HUD.",
+        Toggle("Replier le HUD", "Une seule ligne, avec le titre écouté. Aussi avec le chevron, au survol du HUD.",
                Cfg.HudCollapsed, v => Cfg.HudCollapsed = v);
         if (Button("##replacer", "Replacer le HUD", Accent)) plugin.ResetHudPosition();
         ImGui.SameLine();
@@ -304,8 +304,8 @@ internal sealed class SettingsWindow : Window, IDisposable
     private void Visibility()
     {
         Section("Contenu");
-        Toggle("Afficher l'album", null, Cfg.ShowAlbum, v => Cfg.ShowAlbum = v);
-        Toggle("Afficher la progression", "La barre et les temps. Un clic sur la barre avance ou recule, si le lecteur l'accepte.",
+        Toggle("Afficher l'album", "À la suite de l'artiste.", Cfg.ShowAlbum, v => Cfg.ShowAlbum = v);
+        Toggle("Afficher la progression", "La barre, avec les temps au survol. Un clic sur la barre avance ou recule, si le lecteur l'accepte.",
                Cfg.ShowProgress, v => Cfg.ShowProgress = v);
         Toggle("Afficher les commandes", "Titre précédent, lecture ou pause, titre suivant.", Cfg.ShowControls, v => Cfg.ShowControls = v);
 

@@ -29,8 +29,8 @@ Les trois dernières fonctionnent aussi dans une macro.
 Apple Music pour Windows publie le morceau en cours dans les contrôles multimédias de Windows, ceux des touches multimédia et du panneau du volume. Pomme lit ces informations : titre, artiste, album, pochette, position et durée. Les boutons envoient les mêmes ordres que les touches multimédia du clavier. Aucune connexion à un compte et aucun accès à Internet.
 
 - **Pochette** : affichée à gauche ; une note de musique la remplace si le lecteur n'en fournit pas.
-- **Progression** : la barre et les temps avancent en direct. Un clic sur la barre déplace la lecture quand le lecteur l'accepte.
-- **En-tête** : comme DailyToDo, il sert de poignée. Punaise pour verrouiller, chevron pour replier (l'en-tête affiche alors le titre), œil barré pour masquer, roue pour les réglages.
+- **Progression** : la barre avance en direct, les temps s'affichent au survol. Un clic sur la barre déplace la lecture quand le lecteur l'accepte.
+- **Boutons** : ils apparaissent au survol, en haut à droite. Punaise pour verrouiller, chevron pour replier sur une ligne, œil barré pour masquer, roue pour les réglages.
 
 Par défaut, seul Apple Music (ou iTunes) est suivi. Dans les réglages, **Suivre uniquement Apple Music** se désactive pour suivre n'importe quel lecteur compatible avec les touches multimédia (Spotify, navigateur…).
 
