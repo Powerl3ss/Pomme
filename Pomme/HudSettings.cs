@@ -38,7 +38,7 @@ internal abstract class HudSettings(string name, Plugin plugin) : SettingsPanel(
         Group("Fond");
         Percent("Opacité", "À 0, le fond disparaît complètement.", Cfg.HudOpacity, D.HudOpacity, 0f, 100f,
                 v => look.Current = look.Current with { Opacity = v });
-        Toggle("Contour du HUD", "Un fin liseré clair autour du HUD.", Cfg.HudBorder, D.HudBorder,
+        Toggle("Contour du HUD", "Un fin liseré clair autour de la fenêtre.", Cfg.HudBorder, D.HudBorder,
                v => look.Current = look.Current with { Border = v });
         Group("Texte");
         Slider("Taille", "La hauteur des lignes suit la taille du texte.", Cfg.FontSize, D.FontSize, 12f, 26f, 1f, " px",

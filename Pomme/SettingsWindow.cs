@@ -66,7 +66,7 @@ internal sealed class SettingsWindow(Plugin plugin) : HudSettings("Pomme", plugi
                on, D.HonorificTitle, v => Cfg.HonorificTitle = v);
         Toggle("Ajouter l'artiste", "« ♪ Titre · Artiste » en 32 caractères au plus, la limite de Honorific : le titre est raccourci si besoin.",
                Cfg.HonorificArtist, D.HonorificArtist, v => Cfg.HonorificArtist = v, on);
-        Choice("Position", "Par rapport au nom du personnage.", new[] { "Sous le nom", "Au-dessus" }, Cfg.HonorificAbove ? 1 : 0, 0,
+        Choice("Place du titre", "Par rapport au nom du personnage.", new[] { "Sous le nom", "Au-dessus" }, Cfg.HonorificAbove ? 1 : 0, 0,
                v => Cfg.HonorificAbove = v == 1, on);
         Toggle("Garder le titre pendant la pause", "Désactivé, le titre habituel revient dès la pause.",
                Cfg.HonorificKeepOnPause, D.HonorificKeepOnPause, v => Cfg.HonorificKeepOnPause = v, on);
@@ -136,7 +136,7 @@ internal sealed class SettingsWindow(Plugin plugin) : HudSettings("Pomme", plugi
                Cfg.ShowProgress, D.ShowProgress, v => Cfg.ShowProgress = v);
         Toggle("Commandes", "Titre précédent, lecture ou pause, titre suivant.", Cfg.ShowControls, D.ShowControls, v => Cfg.ShowControls = v);
         Group("Visibilité");
-        Several("Masquer quand", "Plusieurs choix possibles. « Sans musique » : aucun titre en lecture ni en pause.",
+        Several("Masquer quand", "Plusieurs choix possibles. L'affichage revient tout seul ensuite.",
                 ("Sans musique", Cfg.HideWhenIdle, D.HideWhenIdle, v => Cfg.HideWhenIdle = v),
                 ("En combat", Cfg.HideInCombat, D.HideInCombat, v => Cfg.HideInCombat = v),
                 ("En instance", Cfg.HideInDuty, D.HideInDuty, v => Cfg.HideInDuty = v));
