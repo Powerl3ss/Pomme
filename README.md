@@ -47,6 +47,10 @@ Options : annonce de chaque nouveau titre dans le chat, titre dans la barre d'in
 
 Pomme a besoin de Windows 10 ou 11. Sous Wine (macOS, Linux), ces contrôles multimédias n'existent pas et le HUD l'indique.
 
+## Thèmes
+
+Réglages → **Apparence** → **Thème** : **Carbone** (sombre, angles droits, ambre) ou **Observatoire** (presque noir, coins arrondis, vert et violet). **Appliquer à** choisit si le thème vaut pour tous les plugins Powerl3ss ou pour celui-ci seulement. Les tailles restent les mêmes.
+
 ## Développement
 
 Avec le SDK .NET 10 et les bibliothèques de Dalamud 15 dans le dossier de développement de XIVLauncher :
