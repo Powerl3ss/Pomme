@@ -45,7 +45,7 @@ public sealed class Configuration : IPluginConfiguration
     public bool ShowAlbum { get; set; } = true;
     public bool ShowControls { get; set; } = true;
     public bool ShowProgress { get; set; } = true;
-    public float HudOpacity { get; set; } = 0.78f;
+    public float HudOpacity { get; set; } = 0.97f;
     public float FontSize { get; set; } = 16f;
     public float CoverScale { get; set; } = 100f;
     public bool TextOutline { get; set; } = true;
@@ -53,6 +53,7 @@ public sealed class Configuration : IPluginConfiguration
     public bool HudBorder { get; set; } = true;
 
     // --- Apparence commune aux plugins (voir SharedLook) ---
+    public int Theme { get; set; } // 1 : apparence du thème Carbone appliquée
     public bool SharedLook { get; set; }
     public long LookStamp { get; set; } // date du dernier changement, pour que le plus récent gagne
 

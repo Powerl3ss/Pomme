@@ -33,7 +33,7 @@ internal abstract class HudSettings(string name, Plugin plugin) : SettingsPanel(
     {
         var look = plugin.Look;
         Group("Tous les plugins");
-        Toggle("Même apparence partout", "Un réglage changé ici change aussi dans DailyToDo, BigBrother et Pomme, s'ils sont installés.",
+        Toggle("Même apparence partout", "Un réglage changé ici change aussi dans DailyToDo, BigBrother, Pomme et BetterChat, s'ils sont installés.",
                Cfg.SharedLook, look.Share);
         Group("Fond");
         Percent("Opacité", "À 0, le fond disparaît complètement.", Cfg.HudOpacity, D.HudOpacity, 0f, 100f,

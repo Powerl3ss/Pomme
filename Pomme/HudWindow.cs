@@ -102,8 +102,8 @@ internal sealed class HudWindow : Window, IDisposable
                              .Push(ImGuiCol.Border, SettingsPanel.HudHighlighted ? Tip.Amber : Tip.Rule)
                              .Push(ImGuiCol.PopupBg, PopupBg)
                              .Push(ImGuiCol.ResizeGrip, Tip.Mist with { W = 0.06f })
-                             .Push(ImGuiCol.ResizeGripHovered, Tip.Mist with { W = 0.4f })
-                             .Push(ImGuiCol.ResizeGripActive, Tip.Mist with { W = 0.7f });
+                             .Push(ImGuiCol.ResizeGripHovered, Tip.ThumbHover)
+                             .Push(ImGuiCol.ResizeGripActive, Tip.ThumbActive);
     }
 
     public override void PostDraw()

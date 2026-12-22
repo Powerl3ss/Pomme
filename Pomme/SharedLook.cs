@@ -9,14 +9,16 @@ namespace Pomme;
 internal readonly record struct Look(float Opacity, float FontSize, bool Outline, float Strength, bool Border);
 
 /// <summary>
-/// « Même apparence partout » : DailyToDo, BigBrother et Pomme se préviennent quand l'apparence de l'un change. Chaque
+/// « Même apparence partout » : DailyToDo, BigBrother, Pomme et BetterChat se préviennent quand l'apparence de l'un change. Chaque
 /// message porte sa date : le dernier réglage gagne, même si un plugin était désactivé au moment du changement.
-/// Fichier identique dans les trois plugins, sauf l'espace de noms.
+/// Fichier identique dans les trois HUD, sauf l'espace de noms ; BetterChat a le sien.
 /// </summary>
 internal sealed class SharedLook : IDisposable
 {
     private const string LookGate = "Powerl3ss.Apparence";
     private const string AskGate = "Powerl3ss.Apparence.Demande";
+
+    private const long ThemeDate = 1797930000000; // 22 décembre 2026
 
     private readonly IDalamudPluginInterface pi;
     private readonly Configuration cfg;
@@ -32,6 +34,15 @@ internal sealed class SharedLook : IDisposable
         this.pi = pi;
         this.cfg = cfg;
         this.save = save;
+        // Une seule fois : l'apparence du thème Carbone, la même dans les quatre plugins. La date est fixe, pour qu'un
+        // plugin mis à jour plus tard n'efface pas un réglage changé entre-temps.
+        if (cfg.Theme < 1)
+        {
+            cfg.Theme = 1;
+            if (cfg.LookStamp < ThemeDate)
+                (cfg.LookStamp, cfg.SharedLook, cfg.HudOpacity, cfg.HudBorder) = (ThemeDate, true, 0.97f, true);
+            save();
+        }
         sender = pi.GetIpcProvider<long, bool, float, float, bool, float, bool, object>(LookGate);
         receiver = pi.GetIpcSubscriber<long, bool, float, float, bool, float, bool, object>(LookGate);
         asker = pi.GetIpcProvider<bool, object>(AskGate);
@@ -62,7 +73,7 @@ internal sealed class SharedLook : IDisposable
         }
     }
 
-    /// <summary>Active ou coupe l'apparence commune, pour les trois plugins à la fois.</summary>
+    /// <summary>Active ou coupe l'apparence commune, pour les quatre plugins à la fois.</summary>
     public void Share(bool on)
     {
         cfg.SharedLook = on;
