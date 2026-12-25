@@ -279,28 +279,11 @@ internal sealed class HudWindow : Window, IDisposable
         return y + b;
     }
 
-    // Sans pochette, un dégradé violet, dessiné ligne par ligne pour suivre l'arrondi du coin.
-    private static readonly Vector4[] CoverShades =
-    {
-        new(0.64f, 0.40f, 1f, 1f), new(0.48f, 0.31f, 0.96f, 1f), new(0.32f, 0.19f, 0.72f, 1f), new(0.05f, 0.03f, 0.13f, 1f),
-    };
-
+    // Sans pochette : une surface un cran plus claire que le fond, qui suit l'arrondi du coin, et une note grise.
     private static void EmptyCover(ImDrawListPtr drawList, Vector2 min, Vector2 max)
     {
-        var corners = Tip.Corners(min, max);
-        var radius = Tip.WindowRadius - 1f;
-        var height = max.Y - min.Y;
-        for (var line = 0f; line < height; line++)
-        {
-            var place = line / height * (CoverShades.Length - 1);
-            var index = Math.Min((int)place, CoverShades.Length - 2);
-            var color = Vector4.Lerp(CoverShades[index], CoverShades[index + 1], place - index);
-            var fromTop = (corners & ImDrawFlags.RoundCornersTopLeft) != 0 ? radius - line - 0.5f : 0f;
-            var fromBottom = (corners & ImDrawFlags.RoundCornersBottomLeft) != 0 ? radius - (height - line - 0.5f) : 0f;
-            var depth = Math.Clamp(MathF.Max(fromTop, fromBottom), 0f, radius);
-            var cut = radius - MathF.Sqrt(radius * radius - depth * depth);
-            drawList.AddRectFilled(new Vector2(min.X + cut, min.Y + line), new Vector2(max.X, MathF.Min(min.Y + line + 1f, max.Y)), Col(color));
-        }
+        Tip.Fill(drawList, min, max, Tip.Mist with { W = 0.06f });
+        DrawIcon(drawList, FontAwesomeIcon.Music, (min + max) / 2f, TextDim, MathF.Round((max.Y - min.Y) * 0.32f));
     }
 
     private static void DrawLine(ImDrawListPtr drawList, Vector2 origin, float x, float y, float width, string text, Vector4 color, float outline, bool light = false)
